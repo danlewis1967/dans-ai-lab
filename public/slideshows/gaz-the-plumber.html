@@ -1134,7 +1134,7 @@ window.COMIC_BOXES = {"1": [[0.0367, 0.0362, 0.9267, 0.0488], [0.0467, 0.0838, 0
     var r = hint.getBoundingClientRect(), b = book.getBoundingClientRect(), t = bar.getBoundingClientRect();
     var scale = hint.offsetHeight ? r.height / hint.offsetHeight : 1;
     var want = (b.bottom + t.top) / 2 - r.height / 2;          // top edge that centres it in the gap
-    var dy = (want - r.top) / scale;
+    var dy = Math.max(0, (want - r.top) / scale);   // never pull the note up over the comic area
     hint.style.transform = "translateY(" + dy.toFixed(1) + "px) rotate(-1deg)";
   }
   window.addEventListener("resize", function () { requestAnimationFrame(placeSign); });
@@ -1176,9 +1176,23 @@ window.COMIC_BOXES = {"1": [[0.0367, 0.0362, 0.9267, 0.0488], [0.0467, 0.0838, 0
     var cover = C.focusPage === 0 || C.focusPage === C.LAST;
     hint.hidden = !C.phone;
     if (!C.phone) { hintKind = null; return; }
-    var kind = cover ? "pinch" : "duct";
+    var kind = cover ? "none" : "duct";        // covers: no note (pinch-to-zoom has been removed)
     if (kind === hintKind) { requestAnimationFrame(placeSign); return; }
     var old = hintKind; hintKind = kind;
+    if (kind === "none") {                     // peel the tape off and leave its space empty, so the comic doesn't jump
+      clearThreads();
+      var cur = hint.querySelector("img");
+      if (!cur) { putLabel("duct").style.visibility = "hidden"; return; }
+      if (still() || old !== "duct") { cur.style.visibility = "hidden"; return; }
+      var mineN = swapping = {};
+      peelOff(cur, LABELS.duct).then(function () { if (swapping === mineN) cur.style.visibility = "hidden"; });
+      return;
+    }
+    if (old === "none") {                      // coming off a cover: just slap a fresh piece of tape on
+      var fresh = putLabel(kind);
+      if (still()) return;
+      swapping = {}; dropIn(fresh, kind); return;
+    }
     if (still()) { putLabel(kind); return; }
     clearThreads();                            // the old note's threads go with it
     var oldImg = old && hint.querySelector("img");
@@ -1380,7 +1394,7 @@ window.COMIC_BOXES = {"1": [[0.0367, 0.0362, 0.9267, 0.0488], [0.0467, 0.0838, 0
   var z = { s: 1, x: 0, y: 0 };
   var pinch = null, pan = null, lastTap = 0;
 
-  function coverShowing() { return C.phone && (C.focusPage === 0 || C.focusPage === C.LAST); }
+  function coverShowing() { return false; }   // pinch-to-zoom on the covers has been removed
   var zEl = null;   // the cover page being zoomed
   function updateTouch() { stage.style.touchAction = coverShowing() ? "none" : ""; }
 
