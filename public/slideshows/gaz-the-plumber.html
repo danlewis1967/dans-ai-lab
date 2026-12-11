@@ -1352,16 +1352,34 @@ window.COMIC_BOXES = {"1": [[0.0367, 0.0362, 0.9267, 0.0488], [0.0467, 0.0838, 0
       var n = idx + 1;
       run([closeBox, function () { return openBox(n); }]);
     } else {
-      run([closeBox, function () { C.turnNext(); }]);
+      // Last box on the page: turn the page, then carry on in box view with the new page's first box.
+      run([closeBox, function () { C.turnNext(); return untilStill(); }, function () { return openOnNewPage("first"); }]);
     }
     return true;
   };
+
+  /** Resolves once the page-turn animation has finished. */
+  function untilStill() {
+    return new Promise(function (done) {
+      (function wait() { if (C.busy) setTimeout(wait, 60); else done(); })();
+    });
+  }
+
+  /** After a turn made from box view, open the first (or last) box of the new page, if it has boxes. */
+  function openOnNewPage(which) {
+    if (!tappable()) return;                   // covers have no boxes: back to full-page view
+    var list = boxesFor(C.focusPage);
+    if (!list.length) return;
+    return openBox(which === "first" ? 0 : list.length - 1);
+  }
 
   H.back = function () {
     if (!tappable() || idx < 0) return false;
     if (animating) return true;
     var n = idx - 1;
-    run(n >= 0 ? [closeBox, function () { return openBox(n); }] : [closeBox]);
+    if (n >= 0) run([closeBox, function () { return openBox(n); }]);
+    // First box on the page: turn back, then carry on in box view with the previous page's last box.
+    else run([closeBox, function () { C.turnBack(); return untilStill(); }, function () { return openOnNewPage("last"); }]);
     return true;
   };
 
