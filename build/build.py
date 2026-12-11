@@ -171,7 +171,7 @@ write("slideshows.html", page("/slideshows", "Slideshows", f'''
 ''', desc="Comics, slideshows and pitches made with AI by Dan."))
 
 # ---------- Comic ----------
-# public/slideshows/gaz-the-plumber.html is Dan's finished comic file, kept exactly as supplied (not generated).
+# public/slideshows/gaz-the-plumber.html is Dan's finished comic file (not generated); only small fixes he asks for.
 
 # ---------- Videos ----------
 write("videos.html", page("/videos", "Videos", '''
