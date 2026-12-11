@@ -20,7 +20,7 @@ NAV = [("/", "Home"), ("/apps", "Apps"), ("/slideshows", "Slideshows"), ("/video
 CREATIONS = [
     dict(title="Gaz the Plumber and Kenny the Apprentice", kind="Comic · Public", tag="orange", href="/slideshows/gaz-the-plumber",
          blurb="A twelve-page British comedy comic about a plumber and his sneezing apprentice. Turn the pages yourself.", more="Read the comic →",
-         thumb="/slideshows/gaz-the-plumber/cover.jpg", section="slideshows", new=True),
+         thumb="/slideshows/gaz-the-plumber/cover-kenny.jpg", section="slideshows", new=True),
     dict(title="Archery Score Card", kind="App · Public", tag="", href=None,
          blurb="Keep score end by end, with the totals worked out for you.", more="Arriving soon", section="apps"),
     dict(title="Label Printer", kind="App · Public", tag="", href=None,
