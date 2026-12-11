@@ -1,0 +1,271 @@
+"""Builds Dan's AI Lab into ../public.  Run: python3 build.py"""
+import os, sys, json
+sys.path.insert(0, os.path.dirname(__file__))
+from comic import PANELS, DEFS
+
+SITE = "https://dans-ai-lab.pages.dev"
+OUT = os.path.join(os.path.dirname(__file__), "..", "public")
+
+ICON = {
+    "target": '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>',
+    "slides": '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
+    "printer": '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>',
+    "chat": '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+    "spark": '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>',
+}
+
+NAV = [("/", "Home"), ("/apps", "Apps"), ("/slideshows", "Slideshows"), ("/videos", "Videos"),
+       ("/forum", "Forum"), ("/about", "About")]
+
+# ---------- the catalogue: add new creations here ----------
+CREATIONS = [
+    dict(title="Gaz the Plumber: The Drip", kind="Comic · Public", tag="orange", href="/slideshows/gaz-the-plumber",
+         blurb="A six-panel comic. One tiny drip. One very over-prepared plumber.", more="Read the comic →",
+         thumb="/slideshows/gaz-the-plumber/cover.jpg", section="slideshows", new=True),
+    dict(title="Archery Score Card", kind="App · Public", tag="", href=None,
+         blurb="Keep score end by end, with the totals worked out for you.", more="Arriving soon", section="apps"),
+    dict(title="Label Printer", kind="App · Public", tag="", href=None,
+         blurb="Type a UK address and print a neat label in seconds.", more="Arriving soon", section="apps"),
+    dict(title="Hour Tracker", kind="App · Members only", tag="sun", href=None,
+         blurb="Shift hours at a glance. Will live in the members area.", more="Arriving soon", section="apps"),
+]
+
+
+def card(c):
+    thumb = f'<div class="thumb"><img src="{c["thumb"]}" alt="" width="800" height="600" loading="lazy"></div>' if c.get("thumb") else ""
+    more = f'<a class="more" href="{c["href"]}">{c["more"]}</a>' if c["href"] else f'<span class="more" style="color:var(--muted)">{c["more"]}</span>'
+    cls = "card" if c["href"] else "card soon"
+    new = '<span class="tag orange" style="position:absolute;top:-14px;right:16px;transform:rotate(4deg)">New!</span>' if c.get("new") else ""
+    return f'''<article class="{cls}">{new}{thumb}
+<span class="tag {c["tag"]}">{c["kind"]}</span>
+<h3>{c["title"]}</h3>
+<p>{c["blurb"]}</p>
+{more}
+</article>'''
+
+
+def page(path, title, body, desc="Apps, slideshows and videos made with AI by Dan. Shared with family and friends.",
+         image="/og.jpg", extra_head="", scripts=""):
+    url = SITE + (path if path != "/index" else "/")
+    nav = "\n".join(
+        f'<a href="{h}"{" aria-current=page" if (h == path or (h != "/" and path.startswith(h))) else ""}>{n}</a>'
+        for h, n in NAV)
+    full_title = title if title == "Dan's AI Lab" else f"{title} · Dan's AI Lab"
+    return f'''<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{full_title}</title>
+<meta name="description" content="{desc}">
+<meta name="theme-color" content="#F4F1FF">
+<link rel="canonical" href="{url}">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Dan's AI Lab">
+<meta property="og:title" content="{full_title}">
+<meta property="og:description" content="{desc}">
+<meta property="og:url" content="{url}">
+<meta property="og:image" content="{SITE}{image}">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="/fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/styles.css">
+{extra_head}
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="wrap">
+<header class="site-header">
+<a class="logo" href="/"><span class="logo-mark">{ICON["spark"]}</span>Dan's AI Lab</a>
+<nav class="main-nav" aria-label="Main">
+{nav}
+<a class="nav-members" href="/members"{" aria-current=page" if path == "/members" else ""}>Members</a>
+</nav>
+</header>
+<main id="main">
+{body}
+</main>
+<footer class="site-footer">
+<span>© <span data-year>2026</span> Dan's AI Lab · Made with Claude</span>
+<nav aria-label="Footer"><a href="/privacy">Privacy</a><a href="/about">About</a><button class="btn btn-sm" type="button" data-share>Share this site</button></nav>
+</footer>
+</div>
+<div class="toast" role="status" aria-live="polite"></div>
+<script src="/site.js" defer></script>
+{scripts}
+</body>
+</html>
+'''
+
+
+def write(rel, html):
+    p = os.path.join(OUT, rel)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    open(p, "w").write(html)
+
+
+# ---------- Home ----------
+home = f'''
+<section class="hero">
+<div class="hero-text">
+<h1>Welcome to the <span class="hl">workshop.</span></h1>
+<p class="lead">Apps, slideshows and videos I've made with AI. Shared with family and friends. Poke around, try things out, break stuff.</p>
+<div class="btns">
+<a class="btn btn-primary" href="/slideshows/gaz-the-plumber">Read the new comic</a>
+<a class="btn" href="/apps">Explore the apps</a>
+</div>
+</div>
+<div class="tiles">
+<a class="tile" href="/apps">{ICON["target"]}Apps</a>
+<a class="tile" href="/slideshows">{ICON["slides"]}Slideshows</a>
+<a class="tile" href="/videos">{ICON["printer"].replace('<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/>', '<rect x="2" y="5" width="15" height="14" rx="2"/><path d="M17 10l5-3v10l-5-3z"/>')}Videos</a>
+<a class="tile" href="/forum">{ICON["chat"]}Forum</a>
+</div>
+</section>
+
+<section class="section">
+<div class="section-head"><h2>Fresh off the bench</h2><a href="/apps" style="font-weight:700">See everything →</a></div>
+<div class="grid">
+{"".join(card(c) for c in CREATIONS)}
+</div>
+</section>
+
+<section class="band">
+<div>
+<p class="kicker">Coming soon</p>
+<h2>The Lab Forum</h2>
+<p style="margin-top:14px;font-size:17px">Open groups for everyone, private groups for family. Chat, react, vote and share photos.</p>
+</div>
+<div class="chips">
+<span class="chip" style="background:var(--orange)">Reactions</span>
+<span class="chip" style="background:var(--sun)">Polls</span>
+<span class="chip" style="background:var(--mint)">Photo sharing</span>
+<span class="chip" style="background:var(--lilac)">Private groups</span>
+</div>
+</section>
+
+<section class="section" style="display:flex;flex-wrap:wrap;gap:32px;align-items:center">
+<div style="flex:1 1 420px;min-width:0">
+<h2>Hi, I'm Dan</h2>
+<p class="lead" style="margin-top:14px">I don't write code. I describe what I want in plain English and build it with AI. This is where everything I make ends up.</p>
+</div>
+<div style="flex:0 1 auto"><a class="btn" href="/about">More about the lab</a></div>
+</section>
+'''
+write("index.html", page("/index", "Dan's AI Lab", home))
+
+# ---------- Apps ----------
+apps = [c for c in CREATIONS if c["section"] == "apps"]
+write("apps.html", page("/apps", "Apps", f'''
+<section class="page-hero"><p class="kicker">Apps</p><h1>Little tools that do one job well.</h1>
+<p class="lead">Each one opens right here in your browser, on a phone or a computer. No downloads, no sign-ups.</p></section>
+<section class="section"><div class="grid">{"".join(card(c) for c in apps)}</div></section>
+''', desc="Small, useful apps made with AI by Dan."))
+
+# ---------- Slideshows ----------
+shows = [c for c in CREATIONS if c["section"] == "slideshows"]
+write("slideshows.html", page("/slideshows", "Slideshows", f'''
+<section class="page-hero"><p class="kicker">Slideshows &amp; pitches</p><h1>Flick through. Swipe, tap or use the arrow keys.</h1></section>
+<section class="section"><div class="grid">{"".join(card(c) for c in shows)}</div></section>
+''', desc="Comics, slideshows and pitches made with AI by Dan."))
+
+# ---------- Comic viewer ----------
+slides = "\n".join(
+    f'<div class="slide{" active" if i == 0 else ""}" role="group" aria-roledescription="slide" aria-label="Panel {i+1} of {len(PANELS)}: {cap}">{svg.replace("<svg viewBox", f"<svg aria-label=\"Panel {i+1}: {cap}\" viewBox", 1)}</div>'
+    for i, (cap, svg) in enumerate(PANELS))
+strip = "\n".join(f'<figure>{svg}</figure>' for _, svg in PANELS)
+captions = json.dumps([c for c, _ in PANELS])
+comic = f'''
+{DEFS}
+<section class="page-hero" style="padding-bottom:28px"><p class="kicker">Comic · 6 panels</p><h1>Gaz the Plumber: <span class="hl">The Drip.</span></h1>
+<p class="lead">Swipe, tap the arrows or use your keyboard. Gaz is a made-up cartoon plumber. Any likeness to real plumbers is purely coincidental (and probably flattering).</p></section>
+<section class="section">
+<div class="viewer" data-captions='{captions}'>
+<div class="stage" aria-live="polite">{slides}</div>
+<p class="slide-caption">{PANELS[0][0]}</p>
+<div class="controls">
+<button class="btn btn-sm" type="button" data-prev aria-label="Previous panel">← Back</button>
+<div class="dots" role="tablist" aria-label="Choose a panel">{"".join(f'<button type="button" aria-label="Panel {i+1}"{" aria-current=true" if i == 0 else ""}></button>' for i in range(len(PANELS)))}</div>
+<span class="counter"><span data-n>1</span> / {len(PANELS)}</span>
+<button class="btn btn-sm btn-primary" type="button" data-next aria-label="Next panel">Next →</button>
+</div>
+<div class="toolbar">
+<button class="btn btn-sm" type="button" data-strip>See the whole strip</button>
+<button class="btn btn-sm" type="button" data-share>Share this comic</button>
+<a class="btn btn-sm" href="/slideshows">More slideshows</a>
+</div>
+</div>
+</section>
+'''
+write("slideshows/gaz-the-plumber.html", page("/slideshows/gaz-the-plumber", "Gaz the Plumber: The Drip", comic,
+      desc="A six-panel comic. One tiny drip. One very over-prepared plumber.",
+      image="/slideshows/gaz-the-plumber/og.jpg", scripts='<script src="/viewer.js" defer></script>'))
+
+# ---------- Videos ----------
+write("videos.html", page("/videos", "Videos", '''
+<section class="page-hero"><p class="kicker">Videos</p><h1>Short AI videos are on the way.</h1>
+<p class="lead">This is where my short AI-made videos will live. They'll play right here on any phone or computer.</p></section>
+<section class="section"><div class="grid"><article class="card soon"><span class="tag grey">Coming soon</span><h3>First video</h3><p>In the works. Check back soon.</p></article></div></section>
+'''))
+
+# ---------- Forum ----------
+write("forum.html", page("/forum", "Forum", '''
+<section class="page-hero"><p class="kicker">Forum</p><h1>The Lab Forum is being built.</h1>
+<p class="lead">A friendly place to chat about anything on the site, with open groups for everyone and private groups just for family.</p></section>
+<section class="section"><div class="grid">
+<article class="card soon"><span class="tag">Public groups</span><h3>Open to all</h3><p>Chat about the apps, comics and videos with anyone who visits.</p></article>
+<article class="card soon"><span class="tag sun">Private groups</span><h3>Invite only</h3><p>Family groups that only invited members can see.</p></article>
+<article class="card soon"><span class="tag lilac">Fun bits</span><h3>Reactions, polls, photos</h3><p>Like and react to posts, run quick polls and share pictures.</p></article>
+</div></section>
+'''))
+
+# ---------- Members ----------
+write("members.html", page("/members", "Members", '''
+<section class="page-hero"><p class="kicker">Members area</p><h1>Invite only.</h1>
+<p class="lead">Some things here are just for family and friends. The members area opens soon. You'll need an invite key from Dan to get in.</p></section>
+<section class="section"><div class="panel-box prose"><h2 style="margin-top:0">How it will work</h2>
+<p>Dan sends you a personal invite key. Pop it in once on this page and your phone or computer remembers you. Nothing personal is ever shown on the public side of the site.</p></div></section>
+'''))
+
+# ---------- About ----------
+write("about.html", page("/about", "About", '''
+<section class="page-hero"><p class="kicker">About</p><h1>Hi, I'm Dan.</h1>
+<p class="lead">I don't write code. I describe what I want in plain English, and AI builds it. Dan's AI Lab is where everything I make ends up, so family and friends can try it.</p></section>
+<section class="section prose">
+<h2 style="margin-top:0">How it's made</h2>
+<p>Every app, comic and slideshow here started as a chat. I explain the idea, ask lots of questions, and keep tweaking until it's right. The site itself was built the same way.</p>
+<h2>Works everywhere</h2>
+<p>The site reshapes itself to fit your screen, so it works the same on a phone, tablet or computer. On a phone you can add it to your home screen and it'll open like an app.</p>
+<h2>Say hello</h2>
+<p>A message box is coming with the forum. Until then, message me the usual way.</p>
+</section>
+'''))
+
+# ---------- Privacy ----------
+write("privacy.html", page("/privacy", "Privacy", '''
+<section class="page-hero"><p class="kicker">Privacy</p><h1>Short and simple.</h1></section>
+<section class="section prose">
+<p>This site doesn't use advertising, doesn't sell anything and doesn't set tracking cookies.</p>
+<p>Fonts and pictures are served from this site itself, so visiting doesn't tell anyone else about you.</p>
+<p>Personal details about family and friends are never put on the public side of the site without their permission.</p>
+<p>When the members area and forum open, this page will explain exactly what they store and how to ask for anything to be removed.</p>
+</section>
+'''))
+
+# ---------- 404 ----------
+write("404.html", page("/404", "Page not found", '''
+<section class="page-hero"><p class="kicker">Error 404</p><h1>That page has sprung a leak.</h1>
+<p class="lead">It might have moved, or never existed. Gaz is looking into it.</p>
+<div class="btns"><a class="btn btn-primary" href="/">Back to the home page</a></div></section>
+'''))
+
+# ---------- app manifest (Add to home screen) ----------
+write("site.webmanifest", json.dumps({
+    "name": "Dan's AI Lab", "short_name": "AI Lab", "start_url": "/", "display": "standalone",
+    "background_color": "#F4F1FF", "theme_color": "#F4F1FF",
+    "icons": [{"src": "/icon-192.png", "sizes": "192x192", "type": "image/png"},
+              {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png"}]}, indent=1))
+
+print("built", len(os.listdir(OUT)), "items")
