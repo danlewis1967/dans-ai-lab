@@ -302,8 +302,8 @@ body.box-open #bar, body.box-open #hint { opacity: .5; transition: opacity .4s e
 .peel-back::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255,255,255,.18), rgba(0,0,0,.22)); }
 .peel-shade { position: absolute; inset: 0; background: #000; opacity: 0; }
 .threads { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 40; overflow: visible; }
-.thread { fill: none; stroke: #f4efe2; stroke-linecap: round; opacity: .92; }
-.thread-shadow { fill: none; stroke: rgba(0,0,0,.4); stroke-linecap: round; transform: translate(.8px, 1px); }
+.thread { fill: none; stroke: #f8f4ea; stroke-linecap: round; opacity: .6; }   /* gossamer-fine */
+.thread-shadow { fill: none; stroke: rgba(0,0,0,.15); stroke-linecap: round; transform: translate(.5px, .6px); }
 
 /* ---------- Page layout (one self-contained page) ---------- */
 :root { --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); }
@@ -1289,8 +1289,8 @@ window.COMIC_BOXES = {"1": [[0.0367, 0.0362, 0.9267, 0.0488], [0.0467, 0.0838, 0
       var sh = document.createElementNS(NS, "path"), th = document.createElementNS(NS, "path");
       sh.setAttribute("d", d); th.setAttribute("d", d);
       sh.setAttribute("class", "thread-shadow"); th.setAttribute("class", "thread");
-      var wdt = rnd(.7, 1.3).toFixed(2);
-      th.setAttribute("stroke-width", wdt); sh.setAttribute("stroke-width", (+wdt + .6).toFixed(2));
+      var wdt = rnd(.22, .4).toFixed(2);
+      th.setAttribute("stroke-width", wdt); sh.setAttribute("stroke-width", (+wdt + .2).toFixed(2));
       g.appendChild(sh); g.appendChild(th);
       threadLayer.appendChild(g);
       var len2 = th.getTotalLength();
