@@ -1,7 +1,6 @@
 """Builds Dan's AI Lab into ../public.  Run: python3 build.py"""
 import os, sys, json
 sys.path.insert(0, os.path.dirname(__file__))
-from comic import PANELS, DEFS
 
 SITE = "https://dans-ai-lab.pages.dev"
 OUT = os.path.join(os.path.dirname(__file__), "..", "public")
@@ -19,8 +18,8 @@ NAV = [("/", "Home"), ("/apps", "Apps"), ("/slideshows", "Slideshows"), ("/video
 
 # ---------- the catalogue: add new creations here ----------
 CREATIONS = [
-    dict(title="Gaz the Plumber: The Drip", kind="Comic · Public", tag="orange", href="/slideshows/gaz-the-plumber",
-         blurb="A six-panel comic. One tiny drip. One very over-prepared plumber.", more="Read the comic →",
+    dict(title="Gaz the Plumber and Kenny the Apprentice", kind="Comic · Public", tag="orange", href="/slideshows/gaz-the-plumber",
+         blurb="A twelve-page British comedy comic about a plumber and his sneezing apprentice. Turn the pages yourself.", more="Read the comic →",
          thumb="/slideshows/gaz-the-plumber/cover.jpg", section="slideshows", new=True),
     dict(title="Archery Score Card", kind="App · Public", tag="", href=None,
          blurb="Keep score end by end, with the totals worked out for you.", more="Arriving soon", section="apps"),
@@ -171,37 +170,8 @@ write("slideshows.html", page("/slideshows", "Slideshows", f'''
 <section class="section"><div class="grid">{"".join(card(c) for c in shows)}</div></section>
 ''', desc="Comics, slideshows and pitches made with AI by Dan."))
 
-# ---------- Comic viewer ----------
-slides = "\n".join(
-    f'<div class="slide{" active" if i == 0 else ""}" role="group" aria-roledescription="slide" aria-label="Panel {i+1} of {len(PANELS)}: {cap}">{svg.replace("<svg viewBox", f"<svg aria-label=\"Panel {i+1}: {cap}\" viewBox", 1)}</div>'
-    for i, (cap, svg) in enumerate(PANELS))
-strip = "\n".join(f'<figure>{svg}</figure>' for _, svg in PANELS)
-captions = json.dumps([c for c, _ in PANELS])
-comic = f'''
-{DEFS}
-<section class="page-hero" style="padding-bottom:28px"><p class="kicker">Comic · 6 panels</p><h1>Gaz the Plumber: <span class="hl">The Drip.</span></h1>
-<p class="lead">Swipe, tap the arrows or use your keyboard. Gaz is a made-up cartoon plumber. Any likeness to real plumbers is purely coincidental (and probably flattering).</p></section>
-<section class="section">
-<div class="viewer" data-captions='{captions}'>
-<div class="stage" aria-live="polite">{slides}</div>
-<p class="slide-caption">{PANELS[0][0]}</p>
-<div class="controls">
-<button class="btn btn-sm" type="button" data-prev aria-label="Previous panel">← Back</button>
-<div class="dots" role="tablist" aria-label="Choose a panel">{"".join(f'<button type="button" aria-label="Panel {i+1}"{" aria-current=true" if i == 0 else ""}></button>' for i in range(len(PANELS)))}</div>
-<span class="counter"><span data-n>1</span> / {len(PANELS)}</span>
-<button class="btn btn-sm btn-primary" type="button" data-next aria-label="Next panel">Next →</button>
-</div>
-<div class="toolbar">
-<button class="btn btn-sm" type="button" data-strip>See the whole strip</button>
-<button class="btn btn-sm" type="button" data-share>Share this comic</button>
-<a class="btn btn-sm" href="/slideshows">More slideshows</a>
-</div>
-</div>
-</section>
-'''
-write("slideshows/gaz-the-plumber.html", page("/slideshows/gaz-the-plumber", "Gaz the Plumber: The Drip", comic,
-      desc="A six-panel comic. One tiny drip. One very over-prepared plumber.",
-      image="/slideshows/gaz-the-plumber/og.jpg", scripts='<script src="/viewer.js" defer></script>'))
+# ---------- Comic ----------
+# public/slideshows/gaz-the-plumber.html is Dan's finished comic file, kept exactly as supplied (not generated).
 
 # ---------- Videos ----------
 write("videos.html", page("/videos", "Videos", '''

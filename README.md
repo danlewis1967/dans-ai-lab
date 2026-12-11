@@ -4,7 +4,7 @@ Live site: https://dans-ai-lab.pages.dev
 
 - `public/` – the website exactly as visitors get it
 - `build/` – the scripts that make it (`python3 build/build.py`, then `python3 build/images.py` for pictures)
-- `build/comic.py` – Gaz the Plumber comic panels (an original made-up character)
+- `public/slideshows/gaz-the-plumber.html` – Dan's finished comic file, kept exactly as supplied (never regenerated)
 
 ## How the live site is served
 Cloudflare Pages project `dans-ai-lab` runs a small `_worker.js` that serves the files in `public/`
