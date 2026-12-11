@@ -27,8 +27,6 @@ CREATIONS = [
          blurb="Keep score end by end, with the totals worked out for you.", more="Arriving soon", section="apps"),
     dict(title="Label Printer", kind="App · Public", tag="", href=None,
          blurb="Type a UK address and print a neat label in seconds.", more="Arriving soon", section="apps"),
-    dict(title="Hour Tracker", kind="App · Members only", tag="sun", href=None,
-         blurb="Shift hours at a glance. Will live in the members area.", more="Arriving soon", section="apps"),
 ]
 
 

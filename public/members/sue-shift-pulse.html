@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Shift Pulse"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#0a6c8c"><meta name="referrer" content="no-referrer"><link rel="apple-touch-icon" href="/members/sue-icon-180.png"><link rel="icon" type="image/png" href="/members/sue-icon-192.png">
+<title>Sue&#39;s Shift Pulse</title>
+<style>
+:root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--bg:#eef5f8;--card:#fff;--ink:#0d2b3e;--mut:#587083;--huc:#c2410c;--dhu:#1d4ed8;--warn:#9a5b00;--warnbg:#fff3da;--line:#dbe7ee}
+@media (prefers-color-scheme:dark){:root{--bg:#08161f;--card:#102632;--ink:#e8f4f8;--mut:#99b3c2;--huc:#ff9a4d;--dhu:#6ea8ff;--warn:#ffd27a;--warnbg:#3a2c0c;--line:#1f3b4a}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+[hidden]{display:none!important}
+</style></head><body>
+<script>
+// Crash log: loaded first so it can catch errors from everything below. Kept on this device only.
+const CRASH={app:"iPhone app",version:"Alpha 1.0",list:[],saved:true,draw(){}};
+try{const v=JSON.parse(localStorage.getItem("crashLog")||"[]");if(Array.isArray(v))CRASH.list=v}catch(e){CRASH.saved=false}
+CRASH.store=function(){try{localStorage.setItem("crashLog",JSON.stringify(this.list));this.saved=true}catch(e){this.saved=false}};
+CRASH.add=function(type,msg,where){
+ try{const m=String(msg||"Unknown error").replace(/https?:\/\/\S+/g,"[link]").slice(0,300),w=String(where||"").slice(0,120),now=new Date().toISOString(),top=this.list[0];
+  if(top&&top.type===type&&top.msg===m&&top.where===w){top.count++;top.time=now}else this.list.unshift({time:now,type,msg:m,where:w,count:1,version:this.version});
+  this.list.length=Math.min(this.list.length,50);this.store();this.draw()}catch(e){}
+};
+addEventListener("error",e=>CRASH.add("App error",e.message,e.lineno?"line "+e.lineno+", column "+e.colno:""));
+addEventListener("unhandledrejection",e=>CRASH.add("Unfinished task failed",e.reason&&(e.reason.message||e.reason.code)||e.reason,""));
+</script>
+
+<style>
+#viewbar{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;padding:8px;background:var(--card);border-bottom:1px solid var(--line);font-size:14px}
+#viewbar button,#viewbar select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:5px 10px}
+#viewbar button[aria-pressed=true]{background:#0b5c8e;color:#fff}
+#stage,#sizer,#device,#glass,#screen{display:contents}
+#sbar,#cut,#homeind,#speaker,#hwbtn,.pc{display:none}
+body.phone{background:#1b242b;overflow:hidden}
+body.phone .pc{display:inline-flex;gap:6px;align-items:center}
+body.phone #stage{display:flex;justify-content:safe center;align-items:flex-start;overflow:auto;padding:14px 12px;height:calc(100vh - var(--bar,52px))}
+body.phone #sizer{display:block;position:relative;flex:none}
+body.phone #device{display:block;position:absolute;left:0;top:0;transform-origin:0 0;background:linear-gradient(145deg,#3b4046,#0b0c0e);box-shadow:0 18px 40px #0008}
+body.phone #glass{display:block;position:absolute;overflow:hidden;background:var(--bg);color:var(--ink)}
+body.phone #screen{display:block;position:absolute;inset:0;overflow-y:auto;transform:translateZ(0);scrollbar-width:none}
+body.phone #sbar{display:flex;justify-content:space-between;align-items:center;position:absolute;left:0;right:0;top:0;padding:0 22px;font:600 14px sans-serif;background:color-mix(in srgb,var(--bg) 85%,transparent);pointer-events:none}
+#sbar svg{fill:currentColor}
+body.phone #cut{display:block;position:absolute;left:50%;transform:translateX(-50%);background:#000}
+body.phone #homeind{display:block;position:absolute;bottom:8px;left:50%;transform:translateX(-50%);height:5px;border-radius:3px;background:var(--ink)}
+body.phone.se #speaker{display:block;position:absolute;top:44px;left:50%;margin-left:-32px;width:64px;height:7px;border-radius:4px;background:#000}
+body.phone.se #hwbtn{display:block;position:absolute;bottom:18px;left:50%;margin-left:-30px;width:60px;height:60px;border-radius:50%;border:3px solid #666d75}
+</style>
+<div id="viewbar">View: <button id="bn" aria-pressed="true">Normal view</button><button id="bp" aria-pressed="false">Phone Mode</button>
+<span class="pc"><select id="model" aria-label="Phone model"></select><button id="zo" aria-label="Zoom out">−</button><button id="zf">Fit</button><button id="zi" aria-label="Zoom in">+</button><span id="zl"></span></span></div>
+<div id="stage"><div id="sizer"><div id="device"><div id="speaker"></div><div id="glass"><div id="screen"><div id="vp">
+<div id="pagebar" hidden><div class="wrap"><button type="button" id="pback">‹ Back to home</button><h2 id="pagetitle" tabindex="-1"></h2></div></div>
+<style>
+#vp{container:vp/inline-size}
+header{background:linear-gradient(150deg,#06466f,#0a7c8c);color:#fff;padding:calc(var(--sat) + 18px) 20px 72px}
+.wrap{max-width:560px;margin:0 auto;position:relative}
+.brand{display:flex;gap:12px;align-items:center}
+.cross{width:44px;height:44px;border-radius:14px;background:#fff;display:grid;place-items:center;flex:none}
+h1{font-size:21px}header p{opacity:.85;font-size:13px}
+.ecg{display:block;width:100%;height:38px;margin-top:12px}
+.ecg path{fill:none;stroke:#8ff3e4;stroke-width:2;stroke-dasharray:700;animation:beat 3.5s linear infinite}
+@keyframes beat{from{stroke-dashoffset:700}60%,to{stroke-dashoffset:0}}
+main{padding:0 16px calc(var(--sab) + 28px);margin-top:-58px}
+.card{background:var(--card);border-radius:22px;padding:18px;box-shadow:0 8px 24px #06385018;margin-bottom:12px}
+.total{text-align:center}.total b{display:block;font-size:clamp(56px,20cqw,84px);line-height:1.05;letter-spacing:-2px}
+.lbl,small{color:var(--mut);font-size:13px}
+.split{display:flex;height:10px;border-radius:5px;overflow:hidden;margin-top:14px;background:var(--line)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.co{border-top:5px solid var(--c);margin:0}.co h2{color:var(--c);font-size:15px}.co b{font-size:34px}
+h3{font-size:15px;margin:20px 4px 8px}
+.tabs{display:flex;gap:6px;margin:18px 0 0}
+.tabs button{flex:1;border:1px solid var(--line);background:var(--card);color:var(--ink);font-family:inherit;font-weight:600;font-size:14px;padding:9px;border-radius:12px}
+.tabs button[aria-pressed=true]{background:#0b5c8e;color:#fff;border-color:#0b5c8e}
+.day{background:var(--card);border-radius:16px;border:2px solid color-mix(in srgb,var(--ink) 22%,transparent);box-shadow:0 4px 10px #0001;margin-bottom:16px;overflow:hidden}
+.dayhead{display:flex;justify-content:space-between;gap:8px;padding:9px 20px 9px 12px;font-weight:700;font-size:15px;background:color-mix(in srgb,var(--ink) 9%,var(--card))}
+.row{display:flex;gap:12px;align-items:center;margin:8px;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--c) 14%,var(--card))}
+.row div{flex:1}.row strong{display:block;font-size:15px}
+.tag{background:var(--c);color:var(--card);font-weight:700;font-size:13px;border-radius:7px;padding:4px 8px}
+.note{background:var(--warnbg);color:var(--warn);border-radius:14px;padding:12px 14px;font-size:14px;margin-top:12px}
+#status{text-align:center;margin-top:14px}
+</style>
+<header><div class="wrap"><div class="brand"><span class="cross"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0a6c8c" stroke-width="2" stroke-linecap="round"><path d="M5 3v6a5 5 0 0 0 10 0V3M10 14v2a5 5 0 0 0 10 0v-2"/><circle cx="20" cy="11" r="2.5"/></svg></span><div><h1>Sue's Shift Pulse</h1><p>111 clinician · booked hours</p><p id="ver"></p></div><div class="hbtns"><button type="button" id="setbtn" aria-controls="settings" aria-expanded="false"><b aria-hidden="true">⚙</b><span>Settings</span></button><button type="button" id="helpbtn" aria-controls="help" aria-expanded="false"><b aria-hidden="true">?</b><span>Help</span></button></div></div>
+</div></header>
+<script>CRASH.released="6 Dec 2026";document.getElementById("ver").textContent=CRASH.version+" · "+CRASH.released</script>
+<main><div class="wrap">
+<section class="card total"><span class="lbl" id="totlbl">Total hours booked from now</span><b id="tot">–</b><span class="lbl" id="sub">Loading shifts…</span><svg class="ecg" viewBox="0 0 320 56" preserveAspectRatio="none" aria-hidden="true"><path pathLength="700" d="M0 34H320"/></svg><div id="ecgmsg" role="status"></div></section>
+<div class="two"><section class="card co" style="--c:var(--huc)"><h2>HUC</h2><span class="colbl">Total Booked</span><b id="huc">–</b><br><small id="hucn"></small></section><section class="card co" style="--c:var(--dhu)"><h2>DHU</h2><span class="colbl">Total Booked</span><b id="dhu">–</b><br><small id="dhun"></small></section></div>
+<section id="next" class="card" aria-labelledby="nxtitle"><h3 id="nxtitle">Next Shift Starts</h3><div id="nxwhen"><span id="nxco"></span><b id="nxday">–</b></div><div id="nxcount"></div></section>
+<section id="thisweek" aria-labelledby="wktitle"><h3 id="wktitle">This week</h3><div class="two"><div class="card wbox"><h2>Worked so far</h2><b id="wdone">–</b><div class="wco"><span class="h" id="wdoneh">HUC –</span><span class="d" id="wdoned">DHU –</span></div></div><div class="card wbox"><h2>Left this week</h2><b id="wleft">–</b><div class="wco"><span class="h" id="wlefth">HUC –</span><span class="d" id="wleftd">DHU –</span></div></div></div></section>
+<details id="booked"><summary>Booked Hours</summary>
+<div class="tabs" role="group" aria-label="Filter shifts"><button data-f="ALL" aria-pressed="true">All</button><button data-f="HUC" aria-pressed="false">HUC</button><button data-f="DHU" aria-pressed="false">DHU</button></div>
+<div id="list"></div>
+</details>
+<style>
+#booked{margin-top:20px}
+#booked summary{font-weight:700;font-size:19px;cursor:pointer;background:linear-gradient(150deg,#06466f,#0a7c8c);color:#fff;padding:13px 14px;border-radius:16px;margin-bottom:12px}
+.wkbtn{font-family:inherit;font-weight:700;font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums;text-align:left;color:var(--ink);background:var(--bg);border:2px solid #0a7c8c;border-radius:10px;padding:9px 8px;min-height:44px;cursor:pointer}
+.wkbtn[aria-expanded=true]{background:#0b5c8e;border-color:#0b5c8e;color:#fff}
+@container vp (max-width:400px){.wk:not(.head){gap:5px;grid-template-columns:minmax(0,1fr) repeat(3,50px)}.wk.head{gap:5px;grid-template-columns:minmax(0,1fr) repeat(3,50px)}.wkbtn{padding-left:6px;padding-right:4px}}
+.wkday,.wkdate{display:inline-block}
+@container vp (max-width:480px){.wkday,.wkdate{display:block}.wkdate{margin-top:6px}}
+@container vp (max-width:340px){.wk:not(.head),.wk.head{gap:4px;grid-template-columns:minmax(0,1fr) repeat(3,42px)}.wkbtn{font-size:12px;padding:6px 3px}}
+.wk>.wkbtn.wkbtn{position:relative;text-align:center;padding-left:14px;padding-right:14px}.wkarrow{position:absolute;left:5px;top:50%;transform:translateY(-50%)}
+@container vp (max-width:340px){.wk>.wkbtn.wkbtn{padding-left:11px;padding-right:3px}.wkarrow{left:2px}}
+.wkdays{background:var(--bg);border-radius:14px;padding:10px 8px 1px;margin:2px -4px 10px}.wkdays .day{margin-bottom:10px}.wkdays>small{display:block;padding:0 4px 10px}
+.weekpair{display:flex;gap:8px;align-items:stretch}.weekpair .less{flex:1;min-width:0;padding:8px 6px}.less:disabled{opacity:.4;cursor:default}
+.closebtn.more{background:#047857}
+.less{display:block;width:100%;min-height:44px;margin:4px 0 8px;font-family:inherit;font-weight:700;font-size:14px;color:var(--ink);background:transparent;border:2px solid #047857;border-radius:10px;cursor:pointer}
+.closebtn{display:block;width:100%;min-height:44px;margin:4px 0 8px;font-family:inherit;font-weight:700;font-size:14px;color:#fff;background:#0b5c8e;border:0;border-radius:10px;cursor:pointer}
+#hist{margin-top:20px;background:var(--card);border-radius:16px;padding:0 12px 12px;overflow:hidden}
+#hist summary{font-weight:700;font-size:19px;cursor:pointer;background:linear-gradient(150deg,#06466f,#0a7c8c);color:#fff;margin:0 -12px 10px;padding:13px 14px}
+.wk{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,56px);gap:8px;align-items:center;padding:10px 2px;border-top:1px solid var(--line);font-size:15px;text-align:right}
+.wk>:first-child{text-align:left}.wk b{font-size:18px}.wk.head{font-size:13px;font-weight:700;border:0}
+@container vp (max-width:340px){.wk{gap:5px;font-size:13px;grid-template-columns:minmax(0,1fr) repeat(3,46px)}.wk b{font-size:15px}}
+</style>
+<details id="hist"><summary>Past weeks</summary><small id="hsum"></small><div id="hrows"></div></details>
+<style>
+#crash{margin-top:14px;border-radius:16px;overflow:hidden;background:var(--card)}
+#crash summary{display:list-item;min-height:56px;padding:14px;font-size:19px;line-height:28px;font-weight:700;cursor:pointer;color:#fff;background:linear-gradient(150deg,#334155,#475569)}
+.crashbody{padding:12px}.crashbtns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.crashbtns button{flex:1;min-width:84px;min-height:44px;border:0;border-radius:10px;background:#475569;color:#fff;font-family:inherit;font-weight:700;font-size:14px;cursor:pointer}
+.crashitem{border-top:1px solid var(--line);padding:8px 0;font-size:13px;overflow-wrap:anywhere}.crashitem b{display:block}
+#crashtext{width:100%;height:120px;font:12px monospace;margin-top:8px}
+</style>
+
+<details id="prn"><summary>Print Hours Report</summary><div class="pbody">
+<div class="ptabs" role="group" aria-label="Report period"><button type="button" data-p="week" aria-pressed="true">Week</button><button type="button" data-p="month" aria-pressed="false">Month</button><button type="button" data-p="dates" aria-pressed="false">Choose dates</button></div>
+<label class="pfield" id="pweekf">Which week<select id="pweek"></select></label>
+<label class="pfield" id="pmonthf" hidden>Which month<select id="pmonth"></select></label>
+<div class="pdates" id="pdatesf" hidden><label class="pfield">From<input type="date" id="pfrom"></label><label class="pfield">To<input type="date" id="pto"></label></div>
+<div class="ptabs" role="group" aria-label="Company on report"><button type="button" data-c="ALL" aria-pressed="true">Both</button><button type="button" data-c="HUC" aria-pressed="false">HUC only</button><button type="button" data-c="DHU" aria-pressed="false">DHU only</button></div>
+<div id="pview" aria-live="polite"></div>
+<button type="button" class="pgo" id="psave">⎙ Save PDF to print</button>
+<button type="button" class="pgo alt" id="pcopy">Copy as text</button>
+<p id="pmsg" role="status"></p><textarea id="ptext" readonly hidden aria-label="Report text"></textarea>
+</div></details>
+
+<p id="status"><small id="st"></small></p>
+<div id="notespace"></div>
+</div></main>
+<section id="settings" aria-labelledby="settitle" hidden><div class="wrap"><div class="helpcard"><h2 id="settitle" tabindex="-1">Settings</h2></div><fieldset class="helpcard looks"><legend class="sr">Colour theme</legend><h3 aria-hidden="true">Colour theme</h3><label class="look"><input type="radio" name="look" value="original"><span><b>Original</b><small>The standard colours.</small><i aria-hidden="true"><em style="background:#0b1d30"></em><em style="background:#0a7c8c"></em><em style="background:#c2410c"></em><em style="background:#1d4ed8"></em><em style="background:#047857"></em><em style="background:#5b21b6"></em><em style="background:#fde68a"></em><em style="background:#b00012"></em><em style="background:#8ff3e4"></em></i></span></label><label class="look"><input type="radio" name="look" value="minimal"><span><b>Minimalist</b><small>Clean and simple, in just four colours.</small><i aria-hidden="true"><em style="background:#ffffff"></em><em style="background:#0b1d30"></em><em style="background:#c2410c"></em><em style="background:#1d4ed8"></em></i></span></label><label class="look"><input type="radio" name="look" value="contrast"><span><b>High contrast</b><small>For visual impairment. Bright text on black, with thick borders.</small><i aria-hidden="true"><em style="background:#000000"></em><em style="background:#ffffff"></em><em style="background:#ffff00"></em><em style="background:#ffb000"></em><em style="background:#8fd3ff"></em><em style="background:#b00012"></em></i></span></label></fieldset><fieldset class="helpcard looks"><legend class="sr">Display</legend><h3 aria-hidden="true">Display</h3><label class="look"><input type="checkbox" id="optbig"><span><b>Larger text</b><small>Makes everything bigger. You may need to scroll more.</small></span></label><label class="look"><input type="checkbox" id="optecg"><span><b>Turn off Dynamic ECG</b><small>Shows a still, plain heartbeat line.</small></span></label></fieldset><fieldset class="helpcard looks" id="calset"><legend class="sr">Calendar link</legend><h3 aria-hidden="true">Calendar link</h3><small>The private link that lets this app read the Lewis Family calendar. It is kept on this phone only.</small><input id="calurl" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/…" aria-label="Calendar link"><div class="crashbtns"><button type="button" id="calsave">Save and check</button></div><small id="calmsg" role="status"></small></fieldset><button type="button" class="helpclose">✕ Close settings</button></div></section>
+<section id="help" aria-labelledby="helptitle" hidden><div class="wrap"><div class="helpcard"><h2 id="helptitle" tabindex="-1">How to use</h2><small>Tap a topic to open or close it.</small></div><details class="helpcard hsec h-top"><summary>The top of the screen</summary><ul><li>The big number is all the hours booked from now. During a shift, it starts counting when that shift ends.</li><li>HUC is orange. DHU is blue. Each box shows its total booked.</li></ul></details><details class="helpcard hsec h-next"><summary>Next Shift Starts</summary><ul><li>Shows the day, date and start time of your next shift.</li><li>If it starts today, it says <b>Today</b> instead of the date.</li><li>The countdown shows the hours and minutes until it starts.</li></ul></details><details class="helpcard hsec h-week"><summary>This week</summary><ul><li><b>Worked so far</b> is the hours done since Monday.</li><li><b>Left this week</b> is the hours still to do by Sunday night.</li></ul></details><details class="helpcard hsec h-booked"><summary>Booked Hours</summary><ul><li>Tap the <b>Booked Hours</b> bar to open it full screen. <b>Back to home</b> returns you.</li><li>Shows your coming shifts, one week at a time.</li><li>On Sundays, next week opens as well.</li><li><b>Show more</b> adds one more week.</li><li><b>Show less</b> takes one week away. It stops when one week is left.</li><li>Today's card has a <b>TODAY</b> badge.</li><li><b>Print week</b> under a week opens its print report.</li><li><b>All, HUC, DHU</b> choose which company you see.</li><li>Your choices are kept when you go home and come back, until you close the app.</li></ul></details><details class="helpcard hsec h-past"><summary>Past weeks</summary><ul><li>Tap the <b>Past weeks</b> bar to open it full screen. <b>Back to home</b> returns you.</li><li>Shows the hours for each week in the last year.</li><li>Weeks start on Monday. <b>This week</b> shows the hours so far.</li><li>Eight weeks show at first. <b>Show more</b> adds eight. <b>Show less</b> takes them away, and stops at this week.</li><li>Tap a date to see that week. Only one opens at a time.</li><li><b>Print week</b> opens the print report with that week ready. Tap the date again to shut the week.</li></ul></details><details class="helpcard hsec h-print"><summary>Print Hours Report</summary><ul><li>Tap the <b>Print Hours Report</b> bar to open it full screen. <b>Back to home</b> returns you.</li><li>Choose <b>Week</b>, <b>Month</b> or <b>Choose dates</b>.</li><li>Choose both companies, or just HUC or DHU.</li><li>The preview shows each A4 page as it will print. If there is more than one page, <b>◀ ▶</b> turn them. Tap the page to zoom.</li><li>Then tap <b>Save PDF to print</b>.</li><li>On paper, each week is kept whole on one page.</li><li>On an iPhone, pick <b>Print</b> from the share menu.</li><li><b>Copy as text</b> lets you paste the report into an email.</li></ul></details><details class="helpcard hsec h-cal"><summary>Your calendar</summary><ul><li>Shifts come from the Lewis Family calendar, through the private calendar link in <b>Settings</b>.</li><li>The app checks the calendar every 5 minutes, and each time you open it.</li><li>Put HUC or DHU in the title of each shift.</li><li>Shifts marked cancelled or on hold are not counted.</li><li>A <b>Not counted</b> panel at the bottom lists shifts left out. <b>✕ Close</b> hides it until you restart the app. It stops once the entry is removed or the date has passed.</li><li>The bottom line says if the figures are live, or a copy saved on this phone from the last check. If the calendar cannot be reached, the last figures stay on screen with a warning there.</li></ul></details><details class="helpcard hsec h-set"><summary>Settings</summary><ul><li>Tap <b>Settings</b> at the top to change the colours.</li><li><b>Larger text</b> makes everything bigger.</li><li><b>High contrast</b> is easier to see if your sight is poor.</li><li>Your choices are remembered on this device.</li></ul></details><details class="helpcard hsec h-wrong"><summary>Something wrong?</summary><ul><li>Close the app and open it again.</li><li>Still wrong? Open the crash log below.</li><li>Tap <b>Copy log</b> and paste it into the chat with Claude.</li></ul></details><details id="crash"><summary id="crashhead">Crash log</summary><div class="crashbody">
+<small id="crashinfo"></small>
+<div class="crashbtns"><button type="button" id="ccopy">Copy log</button><button type="button" id="cclear">Clear log</button></div>
+<small id="crashmsg" role="status"></small><textarea id="crashtext" readonly hidden aria-label="Crash log text"></textarea>
+<div id="crashlist"></div></div></details><button type="button" class="helpclose">✕ Close help</button></div></section>
+<style>
+.brand>div{min-width:0}header #ver{font-size:10px;line-height:1.3;opacity:.9}
+#vp.helping main{display:none}
+#help{position:relative;margin-top:-56px;padding:0 14px calc(var(--sab) + 24px)}
+#help[hidden]{display:none}
+.helpcard{background:var(--card);color:var(--ink);border-radius:16px;padding:14px 16px;margin-bottom:12px}
+.helpcard h2{font-size:22px}.helpcard h2:focus{outline:none}
+.helpcard h3{font-size:18px;margin-bottom:8px}.helpcard ul{margin:0;padding-left:20px}.helpcard li{font-size:16px;line-height:1.5;margin-bottom:6px}
+.helpclose{display:block;width:100%;min-height:48px;margin:0 0 12px;border:0;border-radius:12px;background:#0b5c8e;color:#fff;font-family:inherit;font-weight:700;font-size:16px;cursor:pointer}
+#help #crash{margin:0 0 12px}
+</style>
+<script>
+{const g=i=>document.getElementById(i),vp=g("vp");let open=null,back=0;
+const P2={help:{btn:"helpbtn",title:"helptitle",icon:"?",name:"Help"},settings:{btn:"setbtn",title:"settitle",icon:"⚙",name:"Settings"}};
+const box=()=>document.body.classList.contains("phone")?g("screen"):document.scrollingElement;
+const show=id=>{if(id===open)return;const was=open;if(!was)back=box().scrollTop;open=id;
+ for(const [k,v] of Object.entries(P2)){const on=k===id,b=g(v.btn);g(k).hidden=!on;b.setAttribute("aria-expanded",on);b.querySelector("b").textContent=on?"✕":v.icon;b.querySelector("span").textContent=on?"Close":v.name}
+ vp.classList.toggle("helping",!!id);if(!id)window.fit?.();box().scrollTop=id?0:back;g(id?P2[id].title:P2[was].btn).focus({preventScroll:true})};
+for(const [k,v] of Object.entries(P2)){g(v.btn).onclick=()=>show(open===k?null:k);g(k).querySelectorAll(".helpclose").forEach(b=>b.onclick=()=>show(null))}
+document.addEventListener("keydown",e=>{if(e.key==="Escape")show(null)});
+// colour theme: remembered on this device
+const apply=v=>{if(v==="six")v="minimal";if(v==="minimal"||v==="contrast")document.documentElement.dataset.look=v;else{v="original";delete document.documentElement.dataset.look}return v};
+let look="original";try{look=localStorage.getItem("look")||look}catch(e){}
+look=apply(look);document.querySelector('input[name=look][value="'+look+'"]').checked=true;
+document.querySelectorAll("input[name=look]").forEach(r=>r.onchange=()=>{apply(r.value);try{localStorage.setItem("look",r.value)}catch(e){}})}
+</script>
+
+</div></div><div id="notes" role="region" aria-label="Not counted entries" hidden></div><div id="sbar"><span id="clk"></span><svg width="62" height="12" viewBox="0 0 62 12"><path d="M0 8h3v4H0zm5-3h3v7H5zm5-3h3v10h-3zM28 12l-7-8q7-6 14 0z"/><rect x="40" y="1" width="19" height="10" rx="3"/><rect x="60" y="4" width="2" height="4"/></svg></div><div id="cut"></div><div id="homeind"></div></div><div id="hwbtn"></div></div></div></div>
+<script>
+(()=>{
+ const g=id=>document.getElementById(id),when=t=>new Date(t).toLocaleString("en-GB",{timeZone:"Europe/London"});
+ const report=()=>[CRASH.app+" - "+CRASH.version,"Copied: "+when(Date.now()),"Device: "+navigator.userAgent,"Entries: "+CRASH.list.length,""]
+  .concat(CRASH.list.map(x=>when(x.time)+" | "+x.type+" | "+x.msg+(x.where?" | "+x.where:"")+(x.count>1?" | x"+x.count:"")+" | "+x.version)).join("\n");
+ let sure=false;
+ CRASH.draw=()=>{
+  const n=CRASH.list.length;g("crashhead").textContent="Crash log ("+n+")";
+  g("crashinfo").textContent=CRASH.version+". "+(CRASH.saved?"The latest 50 errors are kept on this device only.":"Storage is blocked, so entries are lost when the app closes.");
+  g("crashlist").replaceChildren(...(n?CRASH.list:[null]).map(x=>{const d=document.createElement("div");d.className="crashitem";
+   if(!x){d.textContent="No errors recorded.";return d}
+   const b=document.createElement("b");b.textContent=x.type+(x.count>1?" (x"+x.count+")":"");
+   const t=document.createElement("div");t.textContent=x.msg+(x.where?" ("+x.where+")":"");
+   const s=document.createElement("small");s.textContent=when(x.time);d.append(b,t,s);return d}));
+ };
+ g("ccopy").onclick=async()=>{const text=report();
+  try{await navigator.clipboard.writeText(text);g("crashmsg").textContent="Copied. Paste it into the chat with Claude."}
+  catch(e){const a=g("crashtext");a.hidden=false;a.value=text;a.focus();a.select();g("crashmsg").textContent="Select the text below and copy it."}};
+ g("cclear").onclick=()=>{const b=g("cclear");if(!sure){sure=true;b.textContent="Tap again to clear";setTimeout(()=>{sure=false;b.textContent="Clear log"},4000);return}
+  sure=false;b.textContent="Clear log";CRASH.list=[];CRASH.store();g("crashtext").hidden=true;g("crashmsg").textContent="Log cleared.";CRASH.draw()};
+ CRASH.draw();
+})();
+</script>
+<script>
+// No shifts are stored in the app. The last figures read from the calendar are kept on this phone only.
+let SNAP=[],cachedAt=null;try{const c=JSON.parse(localStorage.getItem("shiftCache")||"null");if(c&&Array.isArray(c.events)){SNAP=c.events;cachedAt=c.at}}catch(e){}
+const savedNote=()=>"saved copy from "+new Date(cachedAt).toLocaleString("en-GB",{timeZone:"Europe/London",weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+const $=id=>document.getElementById(id);
+let events=SNAP, stale=false, filter="ALL", source=SNAP.length?"Showing the "+savedNote()+". Checking the calendar…":"Connecting to the calendar…", blocked=!SNAP.length, blockedMsg="Connecting…", live=false;
+const tz="Europe/London";
+const f=(d,o)=>new Intl.DateTimeFormat("en-GB",{timeZone:tz,...o}).format(d);
+const hrs=h=>{let m=Math.round(h*60);return m%60?Math.floor(m/60)+"h "+m%60+"m":m/60+"h"};
+// "Not counted" entries closed in this session only, so the panel returns each time the app is restarted.
+const closedNotes=new Set();
+// ECG: strength follows the hours booked ahead; below 50 hours it shows a cardiac arrest (VF) rhythm.
+const ARREST_BELOW=50, FULL_AT=150;
+let ecgState="",ecgOff=false;
+function ecg(total){
+ const card=document.querySelector(".card.total"),svg=card.querySelector(".ecg"),p=svg.querySelector("path"),msg=$("ecgmsg");
+ const arrest=!ecgOff&&total!==null&&total<ARREST_BELOW, k=ecgOff?.4:total===null?0:Math.max(0,Math.min(1,(total-ARREST_BELOW)/(FULL_AT-ARREST_BELOW)));
+ const state=total===null?"none":ecgOff?"off":arrest?"vf":k.toFixed(2);
+ if(state===ecgState)return;ecgState=state;
+ let d="M0 34";
+ if(total===null)d+="H320";
+ else if(arrest){const a=[5,-13,9,-18,14,-7,17,-11,4,-16,12,-5,19,-14,8,-9,15,-19,6,-12];for(let x=0,i=0;x<320;i++){const w=7+(i*5)%6,y=34+a[i%a.length];d+=" Q"+(x+w/2)+" "+(y+(y-34)*.35).toFixed(1)+" "+(x+w)+" "+(34-a[(i+3)%a.length]*.3).toFixed(1);x+=w}}
+ else{const m=.25+.75*k,y=v=>(34-v*m).toFixed(1);for(const o of [18,122,226])d+=" H"+o+" Q"+(o+6)+" "+y(10)+" "+(o+12)+" 34 H"+(o+20)+" L"+(o+25)+" "+y(-8)+" L"+(o+32)+" "+y(32)+" L"+(o+40)+" "+y(-20)+" L"+(o+45)+" 34 H"+(o+56)+" Q"+(o+66)+" "+y(14)+" "+(o+76)+" 34";d+=" H320"}
+ p.setAttribute("d",d);
+ card.classList.toggle("arrest",arrest);
+ p.style.strokeWidth=arrest?"2.6":(1.5+2*k).toFixed(2);
+ p.style.animation=ecgOff?"none":"";p.style.strokeDasharray=ecgOff?"none":"";
+ if(!ecgOff)p.style.animationDuration=arrest?"1.4s":(4.4-2*k).toFixed(2)+"s";
+ p.style.filter=!ecgOff&&!arrest&&k>.5?"drop-shadow(0 0 "+(6*k).toFixed(1)+"px #8ff3e4)":"";
+ msg.textContent=arrest?"⚠ Cardiac arrest: under "+ARREST_BELOW+" hours booked":"";
+}
+function compute(list,now){
+ const seen=[],skipped=[];
+ for(const e of list){
+  const t=(e.summary||"").trim(), m=t.match(/\b(HUC|DHU)\b/i); if(!m||e.status==="cancelled")continue;
+  if(!e.start?.dateTime){if(new Date(e.end?.date)>now)skipped.push({t,why:"all-day entry with no times"});continue}
+  const s=new Date(e.start.dateTime);let n=new Date(e.end.dateTime);if(n-s>864e5)n=new Date(+s+(n-s)%864e5); if(n<=now)continue;
+  if(/cancel|on hold/i.test(t)){skipped.push({t,s,why:/cancel/i.test(t)?"marked as cancelled":"marked as on hold"});continue}
+  seen.push({co:m[1].toUpperCase(),t,s,n,h:(n-Math.max(s,now))/36e5,on:s<=now});
+ }
+ return {seen:seen.sort((a,b)=>a.s-b.s),skipped};
+}
+function el(tag,cls,text){const x=document.createElement(tag);if(cls)x.className=cls;if(text!=null)x.textContent=text;return x}
+const PAST=[];
+const openWeeks=new Set();
+const dayKey=d=>f(d,{year:"numeric",month:"2-digit",day:"2-digit"}).split("/").reverse().join("-");
+function monday(d){const x=new Date(dayKey(d)+"T12:00:00Z");x.setUTCDate(x.getUTCDate()-(x.getUTCDay()+6)%7);return x.toISOString().slice(0,10)}
+function worked(list,now){
+ const out=[];
+ for(const co of ["HUC","DHU"]){let end=0;
+  list.filter(e=>new RegExp("\\b"+co+"\\b","i").test(e.summary||"")&&!/cancel|on hold/i.test(e.summary)&&e.status!=="cancelled"&&e.start?.dateTime)
+  .map(e=>{const s=+new Date(e.start.dateTime);let n=+new Date(e.end.dateTime);if(n-s>864e5)n=s+(n-s)%864e5;return [s,Math.min(n,+now)]})
+  .filter(x=>x[1]>x[0]).sort((a,b)=>a[0]-b[0]).forEach(([s,n])=>{const a=Math.max(s,end);if(n>a)out.push({co,s:new Date(a),n:new Date(n),h:(n-a)/36e5,week:monday(new Date(s))});end=Math.max(end,n)})}
+ return out.sort((a,b)=>a.s-b.s);
+}
+function weekly(list,now){
+ const W=new Map(),m=new Date(monday(now)+"T12:00:00Z");for(let i=52;i>=0;i--){const x=new Date(m);x.setUTCDate(x.getUTCDate()-7*i);W.set(x.toISOString().slice(0,10),[0,0])}
+ for(const x of worked(list,now)){const w=W.get(x.week);if(w)w[x.co==="HUC"?0:1]+=x.h}
+ return [...W].map(([d,v])=>[d,...v]);
+}
+function dayCards(shifts,markToday){
+ const out=[],days=new Map();
+ for(const x of shifts){const k=dayKey(x.s);if(!days.has(k))days.set(k,[]);days.get(k).push(x)}
+ for(const list of days.values()){
+  const first=list[0].s;
+  const card=el("div","day"),head=el("div","dayhead"),total=list.reduce((a,x)=>a+x.h,0);
+  const date=el("span",null,f(first,{weekday:"long",day:"numeric",month:"short"}));head.append(date);card.append(head);
+  if(markToday&&dayKey(first)===dayKey(new Date())){card.classList.add("istoday");date.append(el("span","today","TODAY"))}
+  // The heading total is only needed when a day has two or more shifts.
+  if(list.length>1){const sum=el("span");sum.append(el("span","tlabel","Total hours"),el("span","hbox",hrs(total)));head.append(sum)}
+  for(const x of list){
+   const r=el("div","row");r.style.setProperty("--c","var(--"+x.co.toLowerCase()+")");
+   const b=el("div");b.append(el("strong",null,f(x.s,{hour:"2-digit",minute:"2-digit"})+" – "+f(x.n,{hour:"2-digit",minute:"2-digit"})));if(x.on)b.append(el("small",null,"on shift now"));
+   r.append(el("span","tag",x.co),b,el("strong",null,hrs(x.h)));card.append(r);
+  }
+  out.push(card);
+ }
+ return out;
+}
+// Booked Hours opens on the first week with shifts; each tap of the button adds the next one.
+// On a Sunday only, next week opens by itself. null means no button has been tapped, so that default applies.
+let shownWeeks=null;
+const isSunday=()=>f(new Date(),{weekday:"long"})==="Sunday";
+function defaultWeeks(keys){return isSunday()?Math.max(1,keys.indexOf(monday(new Date(Date.now()+864e5)))+1):1}
+function bookedWeeks(shifts){
+ if(!shifts.length)return[el("h3",null,"No upcoming shifts.")];
+ const weeks=new Map();for(const x of shifts){const k=monday(x.s);if(!weeks.has(k))weeks.set(k,[]);weeks.get(k).push(x)}
+ const all=[...weeks],n=Math.min(shownWeeks??defaultWeeks(all.map(w=>w[0])),all.length),out=[];
+ const name=k=>f(new Date(k+"T12:00:00Z"),{day:"numeric",month:"short",year:"numeric"}),sum=l=>hrs(l.reduce((a,x)=>a+x.h,0));
+ const button=(cls,id,text,go)=>{const b=el("button",cls,text);b.type="button";b.id=id;b.onclick=go;return b};
+ // Under each week: Print week (keeps the company tab chosen).
+ const acts=k=>{const row=el("div","wkacts"),pw=button("pgo wkprint",null,"⎙ Print week",()=>window.printWeek?.(k,filter));pw.removeAttribute("id");
+  row.append(pw);return row};
+ for(const [k,l] of all.slice(0,n))out.push(el("h3",null,"Week commencing "+name(k)+" · "+sum(l)),...dayCards(l,true),acts(k));
+ {
+  const row=el("div","weekpair");
+  const less=button("less","less","▴ Show less",()=>{
+   shownWeeks=n-1;render();$("less").scrollIntoView({block:"nearest"});$(n>2?"less":"expand").focus({preventScroll:true})});
+  const expand=button("less","expand","▾ Show more",()=>{shownWeeks=n+1;render();$(n+1<all.length?"expand":"less").focus({preventScroll:true})});
+  expand.disabled=n===all.length;less.disabled=n===1;row.append(expand,less);out.push(row)}
+ return out;
+}
+const dec=v=>Math.round(v*100)/100+"";
+const PAST_STEP=8;let pastShown=PAST_STEP;
+function history(){
+ if(blocked){$("hrows").replaceChildren();$("hsum").textContent="Calendar unavailable";return}
+ const data=live?events:[...PAST,...SNAP], now=new Date(), done=worked(data,now);
+ $("hsum").textContent="Hours per week, Monday to Sunday. Tap a date to see that week.";
+ const line=(cls,cells)=>{const w=el("div",cls);cells.forEach(([t,v,c])=>{const x=typeof t==="string"?el(t,null,v):t;if(c)x.style.color="var(--"+c+")";w.append(x)});return w};
+ const out=[line("wk head",[["span","Week commencing"],["span","Total"],["span","HUC","huc"],["span","DHU","dhu"]])];
+ const all=[...weekly(data,now)].reverse(),n=Math.min(pastShown,all.length);
+ all.slice(0,n).forEach((r,i)=>{
+  const key=r[0],open=openWeeks.has(key);
+  const btn=el("button","wkbtn",(open?"▾ ":"▸ ")+(i?"Monday":"This week")+"\u2003"+f(new Date(key+"T12:00:00Z"),{day:"numeric",month:"short",year:"numeric"}));
+  {const [day,date]=btn.textContent.split("\u2003");btn.replaceChildren(el("span","wkarrow",day.slice(0,2)),el("span","wkday",day.slice(2)+"\u2002"),el("span","wkdate",date))}
+ btn.type="button";btn.id="w"+key;btn.setAttribute("aria-expanded",open);
+  btn.onclick=()=>{const was=openWeeks.has(key);openWeeks.clear();if(!was)openWeeks.add(key);history();const w=$("w"+key);w.focus({preventScroll:true});if(!was)w.scrollIntoView({block:"center"})};
+  // Hours on top, any minutes on a smaller line underneath, so the narrow boxes fit.
+  const hb=v=>{const [a,m]=hrs(v).split(" "),x=el("b",null,a);if(m)x.append(el("small","wkmin",m));return x};
+  const row=line("wk",[[btn],[hb(r[1]+r[2])],[hb(r[1])],[hb(r[2])]]);if(open)row.classList.add("isopen");out.push(row);
+  if(open){const box=el("div","wkdays"),cards=dayCards(done.filter(x=>x.week===key));box.append(...(cards.length?cards:[el("small",null,"No shifts worked this week.")]));
+   const acts=el("div","wkacts"),pw=el("button","pgo wkprint","⎙ Print week");pw.type="button";pw.onclick=()=>window.printWeek?.(key);
+   acts.append(pw);box.append(acts);out.push(box)}
+ });
+ {const row=el("div","weekpair pastpair");
+  const button=(id,text,go)=>{const b=el("button","less",text);b.type="button";b.id=id;b.onclick=go;return b};
+  const more=button("pmore","▾ Show more",()=>{pastShown=n<PAST_STEP?PAST_STEP:n+PAST_STEP;history();$(pastShown<all.length?"pmore":"pless").focus({preventScroll:true})});
+  more.disabled=n===all.length;
+  const less=button("pless","▴ Show less",()=>{
+   pastShown=Math.max(1,Math.ceil(n/PAST_STEP-1)*PAST_STEP);if(!all.slice(0,pastShown).some(r=>openWeeks.has(r[0])))openWeeks.clear();history();$("pless").scrollIntoView({block:"nearest"});$(pastShown>1?"pless":"pmore").focus({preventScroll:true})});
+  less.disabled=n<=1;row.append(more,less);out.push(row)}
+ $("hrows").replaceChildren(...out);
+}
+function thisWeek(){
+ const now=new Date(),wk=monday(now);
+ $("wktitle").textContent="This week · from Monday "+f(new Date(wk+"T12:00:00Z"),{day:"numeric",month:"short"});
+ const show=(id,list)=>{const sum=c=>list.filter(x=>!c||x.co===c).reduce((a,x)=>a+x.h,0),v=c=>blocked?"–":hrs(sum(c));$(id).textContent=v();$(id+"h").textContent="HUC "+v("HUC");$(id+"d").textContent="DHU "+v("DHU")};
+ show("wdone",blocked?[]:worked(live?events:[...PAST,...SNAP],now).filter(x=>x.week===wk));
+ show("wleft",blocked?[]:compute(events,now).seen.filter(x=>monday(x.s)===wk));
+}
+// Next shift: the earliest one that has not started yet, with a countdown in hours and minutes.
+function nextShift(){
+ const now=new Date(),x=blocked?null:compute(events,now).seen.find(x=>x.s>now),co=$("nxco");
+ co.hidden=!x;$("next").style.setProperty("--c",x?"var(--"+x.co.toLowerCase()+")":"var(--line)");
+ if(!x){$("nxday").textContent=blocked?"Calendar unavailable":"No upcoming shifts";$("nxcount").textContent="";return}
+ co.textContent=x.co;
+ $("nxday").textContent=(dayKey(x.s)===dayKey(now)?"Today":f(x.s,{weekday:"long"})+" "+f(x.s,{day:"numeric",month:"short"}))+" at "+f(x.s,{hour:"2-digit",minute:"2-digit"});
+ const m=Math.ceil((x.s-now)/6e4),h=Math.floor(m/60),n=m%60;
+ $("nxcount").textContent="in "+h+(h===1?" hour ":" hours ")+n+(n===1?" minute":" minutes");
+}
+setInterval(()=>nextShift(),5000);
+function showNotes(skipped){
+ const box=$("notes"),items=skipped.map(k=>({k,id:k.t+"|"+(k.s?k.s.toISOString():"")}));
+ box.hidden=!items.some(x=>!closedNotes.has(x.id));
+ if(box.hidden)box.replaceChildren();
+ else{const head=el("div","nchead"),x=el("button","ncclose","✕ Close");x.type="button";x.setAttribute("aria-label","Close the Not counted panel");
+  x.onclick=()=>{items.forEach(i=>closedNotes.add(i.id));showNotes(skipped)};
+  head.append(el("strong",null,"Not counted"+(items.length>1?" ("+items.length+")":"")),x);
+  const body=el("ul");body.append(...items.map(({k})=>el("li",null,"“"+k.t+"”"+(k.s?" on "+f(k.s,{weekday:"short",day:"numeric",month:"short"}):"")+" ("+k.why+")")));
+  box.replaceChildren(head,body)}
+ roomForNotes();
+}
+// leave room at the foot of the page so the panel never hides the last items
+function roomForNotes(){const box=$("notes");$("notespace").style.height=box.hidden?"0":(box.offsetHeight+16)/(+$("vp").style.zoom||1)+"px"}
+function render(){history();thisWeek();nextShift();window.printRefresh?.();
+ if(blocked){ecg(null);["tot","huc","dhu"].forEach(i=>$(i).textContent="–");$("sub").textContent=blockedMsg;$("hucn").textContent=$("dhun").textContent="";$("list").replaceChildren();showNotes([]);$("st").textContent=source;return}
+ const {seen,skipped}=compute(events,new Date());
+ // The big total, and the HUC and DHU boxes, leave out a shift that has already started: they count from when it ends.
+ const ahead=seen.filter(x=>!x.on);
+ $("totlbl").textContent=ahead.length<seen.length?"Total hours booked after this shift":"Total hours booked from now";
+ const sum=c=>ahead.filter(x=>x.co===c).reduce((a,x)=>a+x.h,0), h=sum("HUC"),d=sum("DHU");
+ ecg(h+d);
+ $("tot").textContent=hrs(h+d);
+ const last=ahead.at(-1);
+ $("sub").textContent=ahead.length+" shifts"+(last?" up to "+f(last.s,{day:"numeric",month:"short",year:"numeric"}):"");
+ for(const [id,c,v] of [["huc","HUC",h],["dhu","DHU",d]]){$(id).textContent=hrs(v);$(id+"n").textContent=ahead.filter(x=>x.co===c).length+" shifts"}
+ 
+ showNotes(skipped);
+ $("list").replaceChildren(...bookedWeeks(seen.filter(x=>filter==="ALL"||x.co===filter)));$("st").textContent=source;$("status").classList.toggle("stale",stale);
+}
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{filter=b.dataset.f;document.querySelectorAll(".tabs button").forEach(o=>o.setAttribute("aria-pressed",o===b));render()});
+// Booked Hours, Past weeks and Print Hours Report each open as a full screen page, with Back to home.
+// Your choices on each page are kept until the app is closed.
+const SECTIONS=["booked","hist","prn"];let page=null,homeY=0;
+const scroller=()=>document.body.classList.contains("phone")?$("screen"):document.scrollingElement;
+function showPage(id){
+ if(id===page){if(id)scroller().scrollTop=0;return}
+ const box=scroller(),was=page;if(!was)homeY=box.scrollTop;page=id;
+ for(const o of SECTIONS)$(o).open=o===id;
+ $("vp").classList.toggle("paging",!!id);$("pagebar").hidden=!id;
+ if(id){$("pagebar").dataset.page=id;$("pagetitle").textContent=$(id).querySelector("summary").textContent}
+ window.fit?.();box.scrollTop=id?0:homeY;
+ (id?$("pagetitle"):$(was).querySelector("summary")).focus({preventScroll:true});
+}
+for(const id of SECTIONS)$(id).querySelector("summary").addEventListener("click",e=>{e.preventDefault();showPage(id)});
+$("pback").onclick=()=>showPage(null);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&page)showPage(null)});
+// Settings: larger text, and the Dynamic ECG switch. Both are remembered on this device.
+for(const [id,key,apply] of [["optbig","bigText",on=>{document.documentElement.toggleAttribute("data-big",on);const v=$("vp"),h=v.classList.contains("helping");v.classList.remove("helping");window.fit?.();v.classList.toggle("helping",h)}],
+ ["optecg","ecgOff",on=>{ecgOff=on;ecgState="";render()}]]){
+ let on=false;try{on=localStorage.getItem(key)==="1"}catch(e){}
+ $(id).checked=on;if(on)setTimeout(()=>apply(true),0);
+ $(id).onchange=()=>{try{localStorage.setItem(key,$(id).checked?"1":"0")}catch(e){}apply($(id).checked)};
+}
+render();setInterval(()=>{render();clock()},30000);
+// Live calendar: read through the private calendar link (a small Google Apps Script). Checked every 5 minutes,
+// and again whenever the app is brought back to the screen.
+const LINKKEY="calLink";
+function calLink(){
+ try{const q=new URLSearchParams(location.search).get("c");
+  if(q){const u=atob(q.replace(/-/g,"+").replace(/_/g,"/"));if(/^https:\/\/script\.google\.com\//.test(u)){try{localStorage.setItem(LINKKEY,u)}catch(e){}return u}}}catch(e){}
+ try{return localStorage.getItem(LINKKEY)||""}catch(e){return ""}
+}
+let lastOk="",lastTry=0,loading=null;
+function load(){return loading||(loading=(async()=>{
+ lastTry=Date.now();const url=calLink();
+ if(!url){if(!SNAP.length){blocked=true;blockedMsg="Not connected yet"}source="Not connected to the calendar yet. Open Settings and add the calendar link.";stale=true;render();return "none"}
+ try{
+  const r=await fetch(url,{cache:"no-store"});if(!r.ok)throw new Error("The calendar link answered "+r.status);
+  let p;try{p=await r.json()}catch(e){throw new Error("The calendar link did not send shift data")}
+  if(p.error)throw new Error(p.error);if(!Array.isArray(p.events))throw new Error("The calendar link sent something unexpected");
+  events=p.events;blocked=false;stale=false;live=true;lastOk=f(new Date(),{hour:"2-digit",minute:"2-digit"});
+  source="Live from the Lewis Family calendar · checked "+lastOk;
+  try{localStorage.setItem("shiftCache",JSON.stringify({at:Date.now(),events}));SNAP=events;cachedAt=Date.now()}catch(e){}
+  render();return "ok";
+ }catch(err){
+  CRASH.add("Calendar problem",err?.message||"error","");stale=true;
+  // A failed read never blanks the app: it keeps the last good figures, or the copy saved on this phone.
+  if(live)source="⚠ Could not reach the calendar. Showing the figures last checked at "+lastOk+". It will try again in 5 minutes.";
+  else if(SNAP.length){events=SNAP;blocked=false;source="⚠ Could not reach the calendar. Showing the "+savedNote()+"."}
+  else{blocked=true;blockedMsg="Calendar unavailable";source="⚠ Could not reach the calendar. Check the calendar link in Settings, and that the phone is online."}
+  render();return err?.message||"error";
+ }
+})().finally(()=>{loading=null}))}
+window.reloadCalendar=load;
+load();setInterval(load,300000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now()-lastTry>60000)load()});
+const P=[["iPhone 14 Pro",393,852,"isl",59,34],["iPhone 17",402,874,"isl",62,34],["iPhone 17 Pro Max",440,956,"isl",62,34],["iPhone 16 Plus",430,932,"isl",59,34],["iPhone 17e",390,844,"notch",47,34],["iPhone 11",414,896,"notch",48,34],["iPhone 13 mini",375,812,"notch",50,34],["iPhone SE",375,667,"se",20,0],["Samsung Galaxy S26",360,780,"hole",36,24],["Samsung large (approx.)",384,832,"hole",36,24],["Google Pixel 10 (approx.)",412,923,"hole",40,24]];
+const Z=[50,60,75,90,100,110,125,150,175,200];let zoom=null,cur=1,model=0;
+try{model=+localStorage.getItem("phone")||0}catch(e){} if(!P[model])model=0;
+P.forEach((p,i)=>$("model").add(new Option(p[0]+" ("+p[1]+"×"+p[2]+")",i)));$("model").value=model;
+function clock(){const a=P[model][3]==="hole";let s=f(new Date(),{hour:"2-digit",minute:"2-digit",hourCycle:"h23"});if(!a){let [h,m]=s.split(":");s=(h%12||12)+":"+m}$("clk").textContent=s}
+function layout(){
+ if(!document.body.classList.contains("phone"))return;
+ const [n,w,h,type,t,b]=P[model],se=type==="se",bz=se?18:12,tb=se?96:12,W=w+bz*2,H=h+tb*2,bar=$("viewbar").offsetHeight;
+ document.body.classList.toggle("se",se);document.body.style.setProperty("--bar",bar+"px");
+ Object.assign($("device").style,{width:W+"px",height:H+"px",borderRadius:(se?56:62)+"px"});
+ Object.assign($("glass").style,{left:bz+"px",top:tb+"px",width:w+"px",height:h+"px",borderRadius:(se?0:type==="hole"?38:50)+"px"});
+ $("vp").style.setProperty("--sat",t+"px");$("vp").style.setProperty("--sab",b+"px");$("sbar").style.height=t+"px";
+ const c=$("cut").style;c.display=se?"none":"";
+ if(type==="isl")Object.assign(c,{width:"122px",height:"36px",top:"11px",borderRadius:"18px"});
+ if(type==="notch")Object.assign(c,{width:Math.round(w*.41)+"px",height:"31px",top:"0",borderRadius:"0 0 20px 20px"});
+ if(type==="hole")Object.assign(c,{width:"13px",height:"13px",top:"12px",borderRadius:"50%"});
+ $("sbar").style.fontSize=type==="notch"?"13px":"14px";$("sbar").style.padding=type==="notch"?"0 14px":"0 22px";
+ $("homeind").style.display=se?"none":"";$("homeind").style.width=(type==="hole"?100:134)+"px";$("homeind").style.height=(type==="hole"?4:5)+"px";
+ cur=zoom?zoom/100:Math.min(1,(innerHeight-bar-28)/H,(innerWidth-24)/W);
+ $("device").style.transform=`scale(${cur})`;$("sizer").style.width=W*cur+"px";$("sizer").style.height=H*cur+"px";$("zl").textContent=Math.round(cur*100)+"%";clock();window.fit?.();
+}
+function mode(on){
+ if(on===document.body.classList.contains("phone"))return;
+ const y=on?scrollY:$("screen").scrollTop;document.body.classList.toggle("phone",on);
+ if(!on){document.body.classList.remove("se");["device","glass","sizer","sbar","cut","homeind"].forEach(i=>$(i).removeAttribute("style"));$("vp").removeAttribute("style");document.body.removeAttribute("style")}
+ layout();if(!on)window.fit?.();$("bn").setAttribute("aria-pressed",!on);$("bp").setAttribute("aria-pressed",on);
+ if(on)$("screen").scrollTop=y;else scrollTo(0,y);
+}
+$("bn").onclick=()=>mode(false);$("bp").onclick=()=>mode(true);
+$("model").onchange=e=>{model=+e.target.value;try{localStorage.setItem("phone",model)}catch(x){}layout()};
+$("zf").onclick=()=>{zoom=null;layout()};
+$("zi").onclick=()=>{zoom=Z.find(z=>z>cur*100+.5)||200;layout()};
+$("zo").onclick=()=>{zoom=[...Z].reverse().find(z=>z<cur*100-.5)||50;layout()};
+addEventListener("resize",layout);
+if(matchMedia("(pointer:coarse)").matches&&Math.min(screen.width,screen.height)<=600)$("viewbar").hidden=true;
+</script>
+<style>
+.wrap{max-width:var(--colw,560px)}
+#vp.measuring details>:not(summary){display:none!important}#vp.measuring details>summary{margin-bottom:0!important}#vp.measuring #hist{padding-bottom:0!important}
+</style>
+<script>
+// Fit to screen: the whole opening view (title down to the "checked" line) is scaled to fit any screen.
+// For several layout widths, work out the largest zoom that fits both across and down; wider wins a tie.
+{const q=s=>document.querySelector(s),vp=q("#vp"),header=q("header"),main=q("main");
+const WIDTHS=[640,600,560,520,480,440,420],MIN=.6,MAX=3;
+const probe=document.createElement("div");probe.style.cssText="position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)";document.body.append(probe);
+window.fit=function(){
+ if(vp.classList.contains("helping"))return;
+ const phone=document.body.classList.contains("phone"),bar=$("viewbar");
+ const aw=phone?$("screen").clientWidth:document.documentElement.clientWidth;
+ const ah=phone?$("screen").clientHeight:innerHeight-(bar.hidden?0:bar.offsetHeight);
+ if(!aw||ah<=0)return;
+ const cs=getComputedStyle(probe),sat=phone?P[model][4]:parseFloat(cs.paddingTop)||0,sab=phone?P[model][5]:parseFloat(cs.paddingBottom)||0;
+ const box=phone?$("screen"):document.scrollingElement,y=box.scrollTop;
+ const paged=vp.classList.contains("paging");vp.classList.remove("paging");
+ vp.classList.add("measuring");vp.style.zoom=1;vp.style.setProperty("--sat",sat+"px");vp.style.setProperty("--sab",sab+"px");
+ let best=null;
+ for(const w of WIDTHS){
+  vp.style.width=w+"px";vp.style.setProperty("--colw",Math.min(560,w-32)+"px");
+  const h=header.offsetHeight+main.offsetHeight+(parseFloat(getComputedStyle(main).marginTop)||0)-sat-sab;
+  const z=Math.min(aw/w,(ah-sat-sab-2)/h,MAX);
+  if(!best||z>best.z+.01)best={z,w};
+ }
+ let z=Math.max(best.z,Math.min(MIN,aw/420)),colw=Math.max(best.w,420);
+ // Larger text: zoom in further, laying out no narrower than 360, and let the page scroll.
+ if(document.documentElement.hasAttribute("data-big")){z=Math.max(z,Math.min(z*1.3,aw/360));colw=Math.min(colw,aw/z)}
+ vp.classList.remove("measuring");vp.style.width="";vp.style.zoom=z;
+ vp.style.setProperty("--colw",Math.max(0,Math.min(560,colw-32))+"px");
+ vp.style.setProperty("--sat",sat/z+"px");vp.style.setProperty("--sab",sab/z+"px");
+ vp.classList.toggle("paging",paged);vp.style.setProperty("--pagetop",(phone||bar.hidden?0:bar.offsetHeight)/z+"px");
+ window.roomForNotes?.();box.scrollTop=y;
+};
+let sig="";const check=()=>{const n=[$("st").textContent.slice(0,12),q(".card.total").classList.contains("arrest"),$("nxday").textContent].join("|");if(n!==sig){sig=n;fit()}};
+new MutationObserver(check).observe(main,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["class"]});
+addEventListener("resize",()=>fit());document.fonts?.ready.then(()=>fit());
+$("helpbtn").addEventListener("click",()=>fit());document.querySelectorAll(".helpclose").forEach(b=>b.addEventListener("click",()=>fit()));
+sig="";check();
+// styles further down the page are not applied yet on the first pass, so fit again once everything has loaded
+setTimeout(fit,0);addEventListener("load",()=>fit());}
+</script>
+<style>
+#booked,#hist{margin-top:14px;border-radius:16px;overflow:hidden}
+#booked summary,#hist summary{display:list-item;box-sizing:border-box;min-height:56px;padding:14px;font-size:19px;line-height:28px;color:#fff;border-radius:0}
+#booked summary{background:linear-gradient(150deg,#065f46,#047857);margin:0 0 12px}
+#hist summary{background:linear-gradient(150deg,#4c1d95,#6d28d9);margin:0 -12px 10px}
+#booked,#booked summary{border-radius:16px}
+#booked:not([open]) summary{margin:0}
+#hist{padding:0 12px 12px}
+#hist:not([open]){padding-bottom:0}
+#hist:not([open]) summary{margin-bottom:0}
+.wkbtn{border-color:#6d28d9}.wkbtn[aria-expanded=true],.closebtn{background:#5b21b6;border-color:#5b21b6}
+</style>
+<style>
+:root{--tot:#0f2942}
+.tlabel{font-size:12px;font-weight:600;text-align:right;line-height:1.2}.dayhead>span:first-child{flex:1}
+@container vp (max-width:340px){.dayhead{font-size:13px}.tlabel{font-size:11px;max-width:70px}}
+.co b{display:inline-block;background:var(--c);color:var(--card);padding:0 12px;border-radius:10px;margin:6px 0 4px}
+.row>strong:last-child,.dayhead .hbox,.wk:not(.head)>b{display:inline-block;min-width:56px;padding:4px 6px;border-radius:7px;text-align:center;white-space:nowrap}
+.row>strong:last-child{background:var(--c);color:var(--card)}
+.dayhead{align-items:center}.dayhead>span:last-child{display:flex;align-items:center;gap:8px}
+.dayhead .hbox,.wk:not(.head)>b:nth-child(2){background:var(--tot);color:#fff!important}
+.wk:not(.head)>b{min-width:0;padding:6px 2px}
+.wk:not(.head)>b:nth-child(3){background:var(--huc);color:var(--card)!important}
+.wk:not(.head)>b:nth-child(4){background:var(--dhu);color:var(--card)!important}
+.wk.head>span:not(:first-child){text-align:center}.wk.head>span:nth-child(2){color:var(--tot)}
+@media (prefers-color-scheme:dark){.wk.head>span:nth-child(2){color:#fff}.dayhead .hbox,.wk:not(.head)>b:nth-child(2){background:#e8f4f8;color:#0f2942!important}.card.total{border:2px solid #5b86ad}}
+.card.total{background:linear-gradient(150deg,#0b1d30,#1b3a5c);color:#fff}
+.card.total .lbl{color:#fff}.card.total .split{border:3px solid #fff;height:16px;border-radius:9px;background:#fff}
+</style>
+<style>
+.ecg{height:56px}
+#ecgmsg:empty{display:none}#ecgmsg{margin-top:6px;font-weight:800;font-size:14px;text-align:center;background:#fff;color:#a40000;border-radius:8px;padding:5px 8px;position:relative;z-index:1}
+.card.total.arrest{animation:redflash 1s steps(1,end) infinite;background:#b00012}
+.card.total.arrest .ecg path{stroke:#fff}
+@keyframes redflash{0%{background:#e0001b}50%{background:#6e000b}}
+@media (prefers-reduced-motion:reduce){.card.total.arrest{background:#b00012}.ecg path{stroke-dasharray:none}}
+#thisweek{margin-top:14px}#thisweek h3{font-size:15px;margin:0 2px 6px}#thisweek .two{gap:10px}
+.wbox{text-align:center;padding:10px 8px;margin:0;min-width:0}.wbox h2{font-size:13px;margin:0}.wbox>b{display:block;font-size:30px;line-height:1.2}
+.wco{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:4px}.wco span{font-size:12px;font-weight:700;border-radius:6px;padding:2px 6px;white-space:nowrap;color:var(--card);background:var(--huc)}.wco .d{background:var(--dhu)}
+.day{margin-bottom:10px}.dayhead{padding-top:6px;padding-bottom:6px;font-size:14px}.day .row{margin:5px 8px;padding:5px 12px}.day .row>strong:last-child,.dayhead .hbox{padding-top:2px;padding-bottom:2px}
+#booked:not([open])+*{margin-top:14px}
+.card.co{text-align:center;padding:14px 8px;min-width:0}.card.co h2{font-size:22px}
+.card.co .colbl{display:block;font-size:14px;font-weight:700;margin:2px 0 6px}
+.card.co>b{display:inline-block;font-size:clamp(34px,12cqw,56px)!important;line-height:1.2;padding:4px 12px;white-space:normal;max-width:100%}
+.card.co small{display:block;font-size:15px;margin-top:6px}.card.co br{display:none}
+.card.total{padding-top:10px;padding-bottom:10px}.card.total>b{font-size:clamp(44px,15cqw,62px);line-height:1}.card.total .ecg{height:36px;margin-top:6px}
+.card.co{padding:8px}.card.co h2{font-size:18px;line-height:1.2}.card.co .colbl{font-size:13px;margin:0 0 4px}.card.co>b{font-size:clamp(30px,10cqw,40px)!important;line-height:1.15;padding:1px 12px}.card.co small{font-size:13px;margin-top:3px}
+.two{margin-top:10px}
+#next{text-align:center;margin-top:10px;padding:9px 10px;border-left:8px solid var(--c);border-right:8px solid var(--c)}#next h3{font-size:14px;margin:0 0 4px}
+#nxwhen{display:flex;flex-wrap:wrap;gap:4px 8px;justify-content:center;align-items:center}#nxday{font-size:17px}
+#nxco{font-size:12px;font-weight:700;border-radius:6px;padding:2px 7px;background:var(--c);color:var(--card)}#nxco[hidden]{display:none}
+#nxcount{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;margin-top:3px}#nxcount:empty{display:none}
+#thisweek{margin-top:10px}
+#next{background:#fde68a;color:#0b1d30;border:3px solid #0b1d30;border-left-width:10px;border-left-color:var(--c);border-right-width:10px;border-right-color:var(--c);box-shadow:0 6px 16px #0003;padding:11px 8px}
+#next h3{font-size:15px;text-transform:uppercase;letter-spacing:.06em;font-weight:800}#nxday{font-size:18px}
+#nxco{border:2px solid #fff}
+#nxcount{display:block;background:#0b1d30;color:#fde68a;border-radius:10px;padding:6px 4px;margin-top:8px;font-size:23px}#nxcount:empty{display:none}
+/* the open week: heading and days framed as one block on a strong violet background */
+#hist .wk.isopen{background:#c4b5fd;border:4px solid #5b21b6;border-bottom:0;border-radius:16px 16px 0 0;margin:18px -8px 0;padding:10px 4px}
+#hist .wkdays{background:#c4b5fd;border:4px solid #5b21b6;border-top:0;border-radius:0 0 16px 16px;margin:-2px -8px 18px;position:relative;padding:6px 8px 4px;box-shadow:0 8px 18px #0004;clip-path:inset(0 -30px -40px -30px)}
+#hist .wkdays>small{color:var(--ink);font-weight:700}
+@media (prefers-color-scheme:dark){#hist .wk.isopen,#hist .wkdays{background:#4c2f99;border-color:#c4b5fd}}
+.hbtns{margin-left:auto;align-self:flex-start;display:flex;gap:6px;flex:none}
+.hbtns button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:52px;min-height:50px;padding:3px 6px;border-radius:14px;border:2px solid #fff;background:#fff;color:#06466f;font-family:inherit;cursor:pointer}
+.hbtns b{font-size:18px;line-height:1.1}.hbtns span{font-size:11px;font-weight:700}
+.brand{gap:10px}.brand h1{font-size:19px}
+@container vp (max-width:340px){header .brand{gap:6px}header .brand h1{font-size:15px}.hbtns button{min-width:46px;padding:2px 3px}.cross{width:36px;height:36px}}
+#settings{position:relative;margin-top:-56px;padding:0 14px calc(var(--sab) + 24px)}
+fieldset.looks{border:0;margin:0 0 12px;min-width:0}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.look{display:flex;gap:12px;align-items:center;border:2px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;cursor:pointer}
+.look:has(input:checked){border:4px solid var(--ink);padding:10px}
+.look input{width:26px;height:26px;flex:none;accent-color:#1d4ed8}.look span{flex:1;min-width:0}.look b{display:block;font-size:18px}.look small{display:block;font-size:14px}
+.look i{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}.look em{width:22px;height:22px;border-radius:6px;border:1px solid #888}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+html[data-look=contrast]{--bg:#000;--card:#000;--ink:#fff;--mut:#fff;--huc:#ffb000;--dhu:#8fd3ff;--warn:#000;--warnbg:#ff0;--line:#fff;--tot:#fff}
+html[data-look=contrast] small,html[data-look=contrast] .lbl{font-weight:600}
+html[data-look=contrast] header{background:#000}
+html[data-look=contrast] header p{opacity:1}
+html[data-look=contrast] .cross svg{stroke:#000}
+html[data-look=contrast] .card,html[data-look=contrast] .helpcard{border:3px solid #fff;box-shadow:none}
+html[data-look=contrast] fieldset.looks{border:3px solid #fff}
+html[data-look=contrast] .card.total:not(.arrest){background:#000;border:4px solid #ff0}
+html[data-look=contrast] .card.total:not(.arrest) .ecg path{stroke:#ff0}
+html[data-look=contrast] .ecg path{filter:none!important}
+html[data-look=contrast] .card.co{border:4px solid var(--c);border-top-width:10px}
+html[data-look=contrast] #next{background:#ff0;color:#000;border-color:#fff;border-left-color:var(--c);border-right-color:var(--c);box-shadow:none}
+html[data-look=contrast] #nxcount{background:#000;color:#ff0}
+html[data-look=contrast] #nxco{color:#000;border-color:#000}
+html[data-look=contrast] #booked summary,html[data-look=contrast] #hist summary,html[data-look=contrast] #crash summary{background:#000;color:#fff;border:0}
+html[data-look=contrast] #booked,html[data-look=contrast] #hist,html[data-look=contrast] #crash{border:3px solid #fff}
+html[data-look=contrast] #booked[open]{padding:0 6px 6px}
+html[data-look=contrast] #booked[open] summary{margin:0 -6px 12px;border-radius:0;border-bottom:3px solid #fff}
+html[data-look=contrast] #hist[open] summary{border-bottom:3px solid #fff}
+html[data-look=contrast] #hist,html[data-look=contrast] #crash{background:#000}
+html[data-look=contrast] .tabs button{border:3px solid #fff}
+html[data-look=contrast] .tabs button[aria-pressed=true],html[data-look=contrast] #viewbar button[aria-pressed=true]{background:#ff0;border-color:#ff0;color:#000}
+html[data-look=contrast] .wkbtn{background:#000;color:#fff;border:3px solid #fff}
+html[data-look=contrast] .wkbtn[aria-expanded=true]{background:#ff0;border-color:#ff0;color:#000}
+html[data-look=contrast] .closebtn,html[data-look=contrast] .closebtn.more,html[data-look=contrast] .helpclose,html[data-look=contrast] .crashbtns button,html[data-look=contrast] .hbtns button,html[data-look=contrast] .less{background:#ff0;border:3px solid #fff;color:#000}
+html[data-look=contrast] .less:disabled{background:#000;color:#fff;border-style:dashed;opacity:.75}
+html[data-look=contrast] .day{border:3px solid #fff;box-shadow:none}
+html[data-look=contrast] .dayhead{background:#000;border-bottom:2px solid #fff}
+html[data-look=contrast] .row{background:#000;border:3px solid var(--c)}
+html[data-look=contrast] .wk{border-top:2px solid #fff}
+html[data-look=contrast] .wk.head{border:0}
+html[data-look=contrast] .wk.head>span:nth-child(2){color:#fff}
+html[data-look=contrast] #hist .wk.isopen,html[data-look=contrast] #hist .wkdays{background:#000;border-color:#ff0;box-shadow:none}
+html[data-look=contrast] .dayhead .hbox,html[data-look=contrast] .wk:not(.head)>b:nth-child(2){background:#fff!important;color:#000!important}
+html[data-look=contrast] :focus-visible{outline:4px solid #ff0;outline-offset:2px}
+</style>
+<style>
+#prn{scroll-margin-top:84px;margin-top:14px;border-radius:16px;overflow:hidden;background:var(--card)}
+#prn summary{display:list-item;box-sizing:border-box;min-height:56px;padding:14px;font-size:19px;line-height:28px;font-weight:700;cursor:pointer;color:#fff;background:linear-gradient(150deg,#334760,#52708f)}
+.pbody{padding:12px}
+.ptabs{display:flex;gap:6px;margin-bottom:10px}.ptabs button{flex:1;min-height:44px;border:2px solid #40566f;border-radius:10px;background:var(--card);color:var(--ink);font-family:inherit;font-weight:700;font-size:14px;cursor:pointer;padding:4px}
+.ptabs button[aria-pressed=true]{background:#40566f;color:#fff}
+.pfield{display:block;font-weight:700;font-size:14px;margin-bottom:10px;min-width:0}
+.pfield select,.pfield input{display:block;width:100%;min-width:0;min-height:44px;margin-top:4px;font-family:inherit;font-size:16px;font-weight:700;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:6px 8px}
+.pdates{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.pwarn{background:var(--warnbg);color:var(--warn);border-radius:10px;padding:8px 10px;font-size:13px;margin:6px 0}
+.pbar{display:flex;gap:6px;align-items:center;margin:4px 0 8px}.pbar span{flex:1;text-align:center;font-weight:700;font-size:14px}
+.pbar button,.pzoom{min-width:52px;min-height:44px;border:2px solid #40566f;border-radius:10px;background:var(--card);color:var(--ink);font-family:inherit;font-weight:700;font-size:15px;cursor:pointer}
+.pbar button:disabled{opacity:.35;cursor:default}
+.psheet{background:#64748b;border-radius:10px;padding:10px;overflow:auto}
+.psheet canvas{display:block;width:100%;height:auto;background:#fff;box-shadow:0 4px 14px #0008;cursor:zoom-in}
+.psheet.big{max-height:70vh}.psheet.big canvas{width:230%;cursor:zoom-out}
+.pzoom{display:block;width:100%;margin-top:8px}
+.pgo{display:block;width:100%;min-height:48px;margin-top:8px;border:2px solid #40566f;border-radius:12px;background:#40566f;color:#fff;font-family:inherit;font-weight:700;font-size:16px;cursor:pointer}
+.pgo.alt{background:var(--card);color:var(--ink)}.wkacts{display:flex;gap:8px;align-items:stretch;margin:4px 0 8px}.wkacts .wkprint{flex:1;min-width:0;margin:0}
+.wkacts .closebtn{flex:none;width:auto;margin:0;padding:0 14px;font-size:13px}
+.pgo:disabled{opacity:.45;cursor:default}
+#pmsg{font-size:14px;font-weight:700;margin-top:8px}#pmsg:empty{display:none}
+/* colour strip along the top, the same as the HUC and DHU panels */
+#thisweek .wbox{border-top:5px solid var(--c)}#thisweek .wbox:first-child{--c:#6d28d9}#thisweek .wbox:last-child{--c:#047857}
+
+html[data-look=contrast] #thisweek .wbox{--c:#fff;border-top-width:10px}
+#ptext{width:100%;height:140px;font:12px monospace;margin-top:8px}
+
+
+html[data-look=contrast] #prn{border:3px solid #fff}
+html[data-look=contrast] #prn summary{background:#000}
+html[data-look=contrast] #prn[open] summary{border-bottom:3px solid #fff}
+html[data-look=contrast] .ptabs button,html[data-look=contrast] .pfield select,html[data-look=contrast] .pfield input,html[data-look=contrast] .pbar button,html[data-look=contrast] .pzoom{border:3px solid #fff}
+html[data-look=contrast] .ptabs button[aria-pressed=true],html[data-look=contrast] .pgo{background:#ff0;border:3px solid #fff;color:#000}
+html[data-look=contrast] .pgo.alt{background:#000;color:#fff}
+</style>
+<style>
+.hsec{--c:#0b1d30;padding:0;border-top:5px solid var(--c)}.hsec summary{cursor:pointer;font-size:18px;font-weight:700;padding:13px 16px;min-height:52px}
+.hsec ul{padding:0 16px 8px 36px}
+.h-next{--c:#f2b705}.h-week{--c:#6d28d9}.h-booked{--c:#047857}.h-past{--c:#6d28d9}.h-print{--c:#52708f}.h-cal{--c:#0a7c8c}.h-set{--c:#06466f}.h-wrong{--c:#475569}
+.hsec.h-week{border-top:0;padding-top:5px;overflow:hidden;background:linear-gradient(90deg,#6d28d9 50%,#047857 50%) top/100% 5px no-repeat,var(--card)}
+
+html[data-look=contrast] .hsec{border-top-width:10px}html[data-look=contrast] .hsec.h-week{border-top:10px solid var(--c);padding-top:0;background:var(--card)}
+.today{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:6px;background:#fde68a;color:#0b1d30;border:2px solid #0b1d30;font-size:11px;font-weight:800;letter-spacing:.06em;vertical-align:1px}
+.day.istoday{border-color:#f2b705}.dayhead>span:only-child{display:block}
+html[data-look=contrast] .today{background:#ff0;color:#000;border-color:#fff}
+.pastpair{margin-top:10px}html:not([data-look]) #hist .less{border-color:#6d28d9}
+#notes{position:fixed;z-index:15;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);max-width:540px;margin:0 auto;background:var(--warnbg);color:var(--warn);border:2px solid currentColor;border-top-width:6px;border-radius:16px;padding:10px 12px;box-shadow:0 10px 30px #0006;font-size:14px}
+.nchead{display:flex;align-items:center;justify-content:space-between;gap:10px}.nchead strong{font-size:1.15em}
+.ncclose{flex:none;min-height:44px;padding:0 14px;border-radius:10px;border:2px solid currentColor;background:transparent;color:inherit;font-family:inherit;font-weight:700;font-size:1em;cursor:pointer}
+#notes ul{list-style:none;max-height:28vh;overflow:auto;margin-top:4px}#notes li{padding:3px 0}
+html[data-big] #notes{font-size:17px}
+body.phone #notes{position:absolute;bottom:22px}
+body:has(#vp.helping) #notes{display:none}
+#vp.measuring #notespace{display:none}
+</style>
+<style>
+/* Minimalist theme: white, navy, HUC orange and DHU blue only (tints of these for fine lines) */
+html[data-look=minimal]{color-scheme:light;--bg:#fff;--card:#fff;--ink:#0b1d30;--mut:#0b1d30;--huc:#c2410c;--dhu:#1d4ed8;--warn:#0b1d30;--warnbg:#fff;--line:color-mix(in srgb,#0b1d30 20%,#fff);--tot:#0b1d30}
+html[data-look=minimal] header{background:#fff;color:#0b1d30}
+html[data-look=minimal] header p{opacity:1}
+html[data-look=minimal] .cross{background:#0b1d30}
+html[data-look=minimal] .cross svg{stroke:#fff}
+html[data-look=minimal] .hbtns button{background:#fff;color:#0b1d30;border:1.5px solid #0b1d30}
+html[data-look=minimal] .card,html[data-look=minimal] .helpcard{box-shadow:none;border:1.5px solid var(--line)}
+html[data-look=minimal] fieldset.looks{border:1.5px solid var(--line)}
+html[data-look=minimal] .card.total:not(.arrest){background:#fff;color:#0b1d30;border:2px solid #0b1d30}
+html[data-look=minimal] .card.total:not(.arrest) .lbl{color:#0b1d30}
+html[data-look=minimal] .card.total:not(.arrest) .ecg path{stroke:#0b1d30}
+html[data-look=minimal] .ecg path{filter:none!important}
+html[data-look=minimal] .card.total.arrest{background:#c2410c;animation-name:minflash}
+html[data-look=minimal] #ecgmsg{color:#0b1d30}
+html[data-look=minimal] .card.co{border-top:5px solid var(--c)}
+html[data-look=minimal] .card.co>b{background:none;color:var(--c)}
+html[data-look=minimal] #next{background:#fff;color:#0b1d30;border:2px solid #0b1d30;border-left:8px solid var(--c);border-right:8px solid var(--c);box-shadow:none}
+html[data-look=minimal] #nxcount{background:#0b1d30;color:#fff}
+html[data-look=minimal] #thisweek .wbox{--c:#0b1d30;border-top:5px solid var(--c)}
+html[data-look=minimal] #booked summary,html[data-look=minimal] #hist summary,html[data-look=minimal] #prn summary,html[data-look=minimal] #crash summary{background:#fff;color:#0b1d30;border:2px solid #0b1d30;border-radius:16px}
+html[data-look=minimal] #booked[open] summary,html[data-look=minimal] #hist[open] summary,html[data-look=minimal] #prn[open] summary,html[data-look=minimal] #crash[open] summary{background:#0b1d30;color:#fff}
+html[data-look=minimal] #booked,html[data-look=minimal] #hist,html[data-look=minimal] #prn,html[data-look=minimal] #crash{background:#fff}
+html[data-look=minimal] .tabs button[aria-pressed=true],html[data-look=minimal] #viewbar button[aria-pressed=true],html[data-look=minimal] .ptabs button[aria-pressed=true],html[data-look=minimal] .pgo:not(.alt),html[data-look=minimal] .helpclose,html[data-look=minimal] .crashbtns button,html[data-look=minimal] .closebtn{background:#0b1d30;border-color:#0b1d30;color:#fff}
+html[data-look=minimal] .ptabs button,html[data-look=minimal] .pgo,html[data-look=minimal] .pbar button,html[data-look=minimal] .pzoom,html[data-look=minimal] .wkbtn,html[data-look=minimal] .less,html[data-look=minimal] #hist .less{border-color:#0b1d30}
+html[data-look=minimal] .wkbtn{background:#fff}
+html[data-look=minimal] .wkbtn[aria-expanded=true]{background:#0b1d30;border-color:#0b1d30;color:#fff}
+html[data-look=minimal] #hist .wk.isopen,html[data-look=minimal] #hist .wkdays{background:#fff;border-color:#0b1d30;box-shadow:none}
+html[data-look=minimal] #hist .wkdays>small{color:#0b1d30}
+html[data-look=minimal] .day{border:1.5px solid var(--line);box-shadow:none}
+html[data-look=minimal] .day.istoday{border:2px solid #0b1d30}
+html[data-look=minimal] .dayhead{background:#fff;border-bottom:1.5px solid var(--line)}
+html[data-look=minimal] .row{background:#fff}
+html[data-look=minimal] .today{background:#0b1d30;color:#fff;border-color:#0b1d30}
+html[data-look=minimal] .wk.head>span:nth-child(2){color:#0b1d30}
+html[data-look=minimal] .dayhead .hbox,html[data-look=minimal] .wk:not(.head)>b:nth-child(2){background:#0b1d30!important;color:#fff!important}
+html[data-look=minimal] .psheet{background:var(--line)}
+html[data-look=minimal] .psheet canvas{box-shadow:none}
+html[data-look=minimal] .pwarn{border:1.5px solid #0b1d30}
+html[data-look=minimal] #notes{box-shadow:0 0 0 4px #fff,0 8px 24px color-mix(in srgb,#0b1d30 35%,transparent)}
+html[data-look=minimal] .hsec,html[data-look=minimal] .hsec.h-next,html[data-look=minimal] .hsec.h-week{--c:#0b1d30;border-top:5px solid var(--c);padding-top:0;background:#fff}
+html[data-look=minimal] .look em{border:1px solid #0b1d30}
+@keyframes minflash{0%{background:#c2410c}50%{background:#0b1d30}}
+
+/* full screen pages */
+#vp #booked>summary,#vp #hist>summary,#vp #prn>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;list-style:none}
+#vp #booked>summary::-webkit-details-marker,#vp #hist>summary::-webkit-details-marker,#vp #prn>summary::-webkit-details-marker{display:none}
+#vp #booked>summary::after,#vp #hist>summary::after,#vp #prn>summary::after{content:"›";font-size:28px;line-height:1}
+#pagebar{--c:#047857;position:sticky;top:var(--pagetop,0px);z-index:15;padding:calc(var(--sat) + 10px) 16px 12px;color:#fff;background:linear-gradient(150deg,#065f46,#047857)}
+#pagebar[data-page=hist]{--c:#6d28d9;background:linear-gradient(150deg,#4c1d95,#6d28d9)}
+#pagebar[data-page=prn]{--c:#52708f;background:linear-gradient(150deg,#334760,#52708f)}
+#pback{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border:0;border-radius:12px;background:#fff;color:var(--c);font-family:inherit;font-weight:700;font-size:16px;cursor:pointer}
+#pagetitle{font-size:22px;margin-top:8px}#pagetitle:focus{outline:none}
+#vp.paging>header{display:none}
+#vp.paging main{margin-top:0;padding-top:12px}
+#vp.paging main>.wrap>:not(details[open]):not(#status):not(#notespace){display:none}
+#vp.paging main details[open]>summary{display:none!important}
+#vp.paging #booked[open],#vp.paging #hist[open],#vp.paging #prn[open]{margin-top:0}
+#vp.paging #hist[open]{padding-top:10px}
+#vp.paging .tabs{margin-top:0;margin-bottom:4px}
+#vp.paging main button{scroll-margin:130px 0 90px}
+html[data-look=contrast] #vp.paging #booked[open]{padding:10px 6px 6px}
+html[data-look=contrast] #pagebar{--c:#000;background:#000;border-bottom:3px solid #fff}
+html[data-look=contrast] #pback{background:#ff0;color:#000;border:3px solid #fff}
+html[data-look=minimal] #pagebar{--c:#0b1d30;background:#0b1d30}
+
+/* Booked Hours filter tabs take the colour of what they show */
+.tabs button[data-f=ALL]{--t:#047857}.tabs button[data-f=HUC]{--t:var(--huc)}.tabs button[data-f=DHU]{--t:var(--dhu)}
+html:not([data-look=contrast]) .tabs button{border:2px solid var(--t);color:var(--t)}
+html:not([data-look=contrast]) .tabs button[aria-pressed=true]{background:var(--t);border-color:var(--t);color:#fff}
+html[data-look=minimal] .tabs button[data-f=ALL]{--t:#0b1d30}
+html[data-look=contrast] .tabs button[data-f=HUC][aria-pressed=true]{background:var(--huc);border-color:#fff;color:#000}
+html[data-look=contrast] .tabs button[data-f=DHU][aria-pressed=true]{background:var(--dhu);border-color:#fff;color:#000}
+#status.stale small{display:inline-block;background:var(--warnbg);color:var(--warn);border:2px solid var(--warn);border-radius:10px;padding:6px 10px;font-weight:700}
+.wk:not(.head)>b{line-height:1.15}.wk b .wkmin{display:block;font-size:.68em;line-height:1.1;color:inherit;opacity:1}
+/* Not counted panel: butter yellow and navy, like Next Shift Starts (Original colours only) */
+html:not([data-look]) body #notes{background:#fde68a;color:#0b1d30;border-color:#0b1d30}html:not([data-look]) body #notes .ncclose{background:#0b1d30;color:#fde68a;border-color:#0b1d30}
+/* Total first and largest; HUC and DHU smaller beside it */
+.wk,.wk:not(.head),.wk.head{grid-template-columns:minmax(0,1fr) 66px 46px 46px}
+.wk:not(.head)>b:nth-child(2){font-size:19px}
+.wk:not(.head)>b:nth-child(n+3){font-size:13px;padding:4px 1px}
+.wk:not(.head)>b:nth-child(n+3) .wkmin{font-size:.85em}
+.wk.head>span:nth-child(n+3){font-size:11px}
+@container vp (max-width:400px){.wk,.wk:not(.head),.wk.head{grid-template-columns:minmax(0,1fr) 60px 42px 42px}}
+@container vp (max-width:340px){.wk,.wk:not(.head),.wk.head{grid-template-columns:minmax(0,1fr) 52px 38px 38px}.wk:not(.head)>b:nth-child(2){font-size:16px}.wk:not(.head)>b:nth-child(n+3){font-size:12px}}
+#calset input{display:block;box-sizing:border-box;width:100%;min-height:44px;margin:8px 0;font-size:16px;font-family:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:6px 8px}#calmsg{display:block;font-weight:700;margin-top:6px}#calmsg:empty{display:none}
+</style>
+<script>
+// Print hours: a week, a month or any chosen dates, saved as an A4 PDF (the app frame does not allow direct printing).
+{let mode="week",who="ALL",optSig="",downloads,libs=null;
+const noon=k=>new Date(k+"T12:00:00Z"),add=(k,n)=>{const d=noon(k);d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+const monthEnd=m=>{const [y,n]=m.split("-").map(Number);return new Date(Date.UTC(y,n,0,12)).toISOString().slice(0,10)};
+const long=k=>f(noon(k),{day:"numeric",month:"short",year:"numeric"}),hm=d=>f(d,{hour:"2-digit",minute:"2-digit"});
+const data=()=>live?events:[...PAST,...SNAP];
+// The dates the app actually holds shifts for.
+function coverage(){
+ const now=new Date(),keys=data().filter(e=>e.start?.dateTime).map(e=>dayKey(new Date(e.start.dateTime))).sort();
+ const lo=live?dayKey(new Date(now-375*864e5)):keys[0],t=dayKey(now);
+ const hi=live?(+t.slice(0,4)+1)+t.slice(4,8)+String(Math.min(+t.slice(8),28)).padStart(2,"0"):keys.at(-1);
+ return {lo,hi,last:[keys.at(-1)||t,t].sort()[1]};
+}
+function options(){
+ const {lo,last}=coverage(),today=dayKey(new Date()),sig=lo+last+today;if(sig===optSig)return;optSig=sig;
+ const fill=(sel,list,now)=>{const old=sel.value;sel.replaceChildren(...list.map(([v,t])=>new Option(t,v)));sel.value=list.some(x=>x[0]===old)?old:now};
+ const weeks=[];for(let k=monday(noon(last));k>=monday(noon(lo));k=add(k,-7))weeks.push([k,f(noon(k),{day:"numeric",month:"short"})+" – "+long(add(k,6))+(k===monday(new Date())?" (this week)":"")]);
+ fill($("pweek"),weeks,monday(new Date()));
+ const months=[];for(let m=last.slice(0,7);m>=lo.slice(0,7);m=add(m+"-01",-1).slice(0,7))months.push([m,f(noon(m+"-01"),{month:"long",year:"numeric"})+(m===today.slice(0,7)?" (this month)":"")]);
+ fill($("pmonth"),months,today.slice(0,7));
+ if(!$("pfrom").value)$("pfrom").value=today.slice(0,8)+"01";
+ if(!$("pto").value)$("pto").value=monthEnd(today.slice(0,7));
+}
+function report(){
+ if(blocked)return {error:"Calendar unavailable, so no report can be made."};
+ let from,to,title,file;
+ if(mode==="week"){from=$("pweek").value;to=add(from,6);title="Weekly hours";file="week "+from}
+ else if(mode==="month"){const m=$("pmonth").value;from=m+"-01";to=monthEnd(m);title="Monthly hours: "+f(noon(from),{month:"long",year:"numeric"});file="month "+m}
+ else{from=$("pfrom").value;to=$("pto").value;if(!from||!to)return {error:"Choose both a From date and a To date."};if(from>to)return {error:"The From date is after the To date."};title="Hours for selected dates";file=from+" to "+to}
+ const now=new Date(),inside=k=>k>=from&&k<=to,mine=c=>who==="ALL"||who===c;
+ const shifts=worked(data(),new Date("2100-01-01T00:00:00Z")).filter(x=>mine(x.co)&&inside(dayKey(x.s))).map(x=>{
+  const done=Math.max(0,Math.min(x.n,now)-x.s)/36e5;return {...x,done,left:x.h-done,state:x.n<=now?"Worked":x.s>=now?"Booked":"On shift"}});
+ const skipped=new Map();
+ for(const e of data()){const t=(e.summary||"").trim(),m=t.match(/\b(HUC|DHU)\b/i);if(!m||e.status==="cancelled"||!mine(m[1].toUpperCase()))continue;
+  const timed=!!e.start?.dateTime,k=timed?dayKey(new Date(e.start.dateTime)):e.start?.date;if(!k||!inside(k))continue;
+  const why=/cancel/i.test(t)?"marked as cancelled":/on hold/i.test(t)?"marked as on hold":timed?"":"all-day entry with no times";
+  if(why)skipped.set(k+t,long(k)+": "+t+" ("+why+")")}
+ const sum=(l,key="h")=>l.reduce((a,x)=>a+x[key],0);
+ const cos=(who==="ALL"?["HUC","DHU"]:[who]).map(c=>{const l=shifts.filter(x=>x.co===c);return {co:c,h:sum(l),n:l.length}});
+ const weeks=new Map();for(const x of shifts){if(!weeks.has(x.week))weeks.set(x.week,[]);weeks.get(x.week).push(x)}
+ const c=coverage(),warn=[];
+ if(from<c.lo)warn.push("The app only holds shifts from "+long(c.lo)+", so earlier ones are missing.");
+ if(to>c.hi)warn.push("The app only holds shifts up to "+long(c.hi)+", so later ones are missing.");
+ return {title,period:long(from)+" to "+long(to),file:"Sue shift hours "+file+(who==="ALL"?"":" "+who)+".pdf",
+  company:who==="ALL"?"HUC and DHU":who+" only",shifts,cos,total:sum(shifts),done:sum(shifts,"done"),left:sum(shifts,"left"),
+  weeks:[...weeks].map(([k,l])=>({name:"Week commencing "+long(k),total:sum(l),parts:cos.map(c=>c.co+" "+hrs(sum(l.filter(x=>x.co===c.co)))),list:l})),
+  skipped:[...skipped.values()],warn};
+}
+const day=x=>f(x.s,{weekday:"short",day:"numeric",month:"short"});
+const count=n=>n+(n===1?" shift":" shifts");
+// The preview is a picture of the real A4 pages: the same PDF that gets saved, drawn on screen.
+let pageNo=1,big=false,shown="",turn=0,pdfShown=null,viewer=null;
+function sheet(){
+ const doc=pdfShown;if(!doc)return;const n=doc.numPages;pageNo=Math.max(1,Math.min(pageNo,n));
+ const mine=++turn;
+ doc.getPage(pageNo).then(async page=>{
+  const v=page.getViewport({scale:(big?2200:1200)/page.getViewport({scale:1}).width}),c=document.createElement("canvas");
+  c.width=Math.round(v.width);c.height=Math.round(v.height);
+  await page.render({canvasContext:c.getContext("2d"),viewport:v}).promise;
+  if(mine!==turn||doc!==pdfShown)return;
+  const num=pageNo;c.setAttribute("role","img");
+  c.setAttribute("aria-label","Picture of A4 page "+num+" of "+n+". "+$("pview").dataset.sum);
+  const button=(cls,id,text,label,go,off)=>{const b=el("button",cls,text);b.type="button";b.id=id;if(label)b.setAttribute("aria-label",label);b.disabled=!!off;b.onclick=go;return b};
+  const turnTo=(k,id)=>{pageNo=k;sheet();shownFocus=id};
+  const bar=el("div","pbar");bar.append(button(null,"pprev","◀","Previous page",()=>turnTo(num-1,"pprev"),num===1),el("span",null,"A4 page "+num+" of "+n),button(null,"pnext","▶","Next page",()=>turnTo(num+1,"pnext"),num===n));
+  const zoom=()=>{big=!big;shownFocus="pzoom";sheet()};
+  const paper=el("div","psheet"+(big?" big":""));paper.append(c);c.onclick=zoom;
+  $("pview").replaceChildren(...(n>1?[bar]:[]),paper,button("pzoom","pzoom",big?"－ Show whole page":"＋ Zoom in",null,zoom),...$("pview").warnings);
+  if(jump){jump=false;scroller().scrollTop=0}
+  if(shownFocus){const b=$(shownFocus);(b.disabled?$("pzoom"):b).focus({preventScroll:true});shownFocus=""}
+ }).catch(failed);
+}
+let shownFocus="",jump=false;
+function failed(e){CRASH.add("Preview problem",e?.message||"error","");shown="";pdfShown=null;
+ $("pview").replaceChildren(el("div","pwarn","The page picture could not be drawn here. Save PDF to print may still work."))}
+const script=src=>new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=()=>{s.remove();no(new Error("Could not load a print tool"))};document.head.append(s)});
+const CDN="https://cdnjs.cloudflare.com/ajax/libs/";
+const loadPdf=()=>libs||(libs=script(CDN+"jspdf/2.5.1/jspdf.umd.min.js").then(()=>script(CDN+"jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js")).catch(e=>{libs=null;throw e}));
+// pdf.js draws the pages; its worker file is loaded as an ordinary script so it runs inside the page.
+const loadViewer=()=>viewer||(viewer=script(CDN+"pdf.js/3.11.174/pdf.worker.min.js").then(()=>script(CDN+"pdf.js/3.11.174/pdf.min.js")).catch(e=>{viewer=null;throw e}));
+async function preview(){
+ if(!$("prn").open)return;
+ if(!blocked)options();
+ const r=report(),box=$("pview");
+ $("psave").disabled=$("pcopy").disabled=!!r.error;
+ if(r.error){shown="";pdfShown=null;turn++;box.replaceChildren(el("div","pwarn",r.error));return}
+ const sig=JSON.stringify([r.file,r.title,r.shifts.map(x=>[x.co,+x.s,+x.n,x.state,hrs(x.done)]),r.warn,r.skipped,source]);
+ if(sig===shown)return;
+ if(shown.split(",")[0]!==sig.split(",")[0])pageNo=1;
+ shown=sig;
+ if(!box.querySelector("canvas"))box.replaceChildren(el("div","pnote","Drawing the A4 page…"));
+ try{
+  await Promise.all([loadPdf(),loadViewer()]);if(sig!==shown)return;
+  const doc=await window.pdfjsLib.getDocument({data:new Uint8Array(makePdf(r)),isEvalSupported:false}).promise;if(sig!==shown)return;
+  pdfShown=doc;
+  box.dataset.sum=r.title+", "+r.period+". "+r.cos.map(c=>c.co+" "+hrs(c.h)).join(", ")+". Total "+hrs(r.total)+".";
+  box.warnings=r.warn.map(w=>el("div","pwarn",w));
+  sheet();
+ }catch(e){if(sig===shown)failed(e)}
+}
+const stamp=()=>"Made "+f(new Date(),{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"})+". "+source;
+function asText(r){
+ return ["Sue's Shift Pulse - "+r.title,r.period+" ("+r.company+")","","Total: "+hrs(r.total)+" ("+count(r.shifts.length)+")",...(r.cos.length>1?r.cos.map(c=>"  "+c.co+": "+hrs(c.h)+" ("+count(c.n)+")"):[]),"Worked: "+hrs(r.done)+". Still to work: "+hrs(r.left)+".",...r.warn,
+  ...r.weeks.flatMap(w=>["",w.name+" - "+hrs(w.total)+(r.cos.length>1?" ("+w.parts.join(", ")+")":""),...w.list.map(x=>day(x)+"  "+hm(x.s)+"-"+hm(x.n)+"  "+x.co+"  "+hrs(x.h)+"  "+x.state)]),
+  ...(r.weeks.length?[]:["","No shifts in these dates."]),...(r.skipped.length?["","Not counted:",...r.skipped]:[]),"",stamp()].join("\n");
+}
+// Calendar titles can hold characters the PDF's built-in font cannot draw.
+const plain=t=>String(t).replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,"-").replace(/[^\x20-\x7e\xa0-\xff]/g,"");
+function makePdf(r){
+ const doc=new window.jspdf.jsPDF({unit:"mm",format:"a4"}),W=210,M=14,navy=[11,29,48],col={HUC:[194,65,12],DHU:[29,78,216]};
+ const text=(t,x,y,size,bold,rgb=navy,align="left")=>{doc.setFont("helvetica",bold?"bold":"normal");doc.setFontSize(size);doc.setTextColor(...rgb);doc.text(plain(t),x,y,{align})};
+ doc.setFillColor(...navy);doc.rect(0,0,W,30,"F");
+ text("Sue's Shift Pulse",M,12,18,true,[255,255,255]);text(r.title,M,20,12,false,[255,255,255]);text(r.period+"  |  "+r.company,M,26,10,false,[255,255,255]);
+ // Total first and widest; the company boxes are smaller.
+ const boxes=[...(r.cos.length>1?[["Total",hrs(r.total),count(r.shifts.length),navy,1]]:[]),...r.cos.map(c=>[c.co,hrs(c.h),count(c.n),col[c.co],r.cos.length>1?0:1])];
+ const free=W-2*M-4*(boxes.length-1),widths=boxes.length>1?boxes.map(b=>b[4]?free*.46:free*.27):[free];
+ let bx=M;boxes.forEach(([a,b,c,rgb,main],i)=>{const bw=widths[i],mid=bx+bw/2;doc.setFillColor(...rgb);doc.roundedRect(bx,35,bw,22,2,2,"F");text(a,mid,41,main?11:9,true,[255,255,255],"center");text(b,mid,49.5,main?19:13,true,[255,255,255],"center");text(c,mid,54.5,main?9:8,false,[255,255,255],"center");bx+=bw+4});
+ text("Worked: "+hrs(r.done)+"     Still to work: "+hrs(r.left),M,64,11,true);
+ let y=68;
+ const room=need=>{if(y+need>280){doc.addPage();y=16}};
+ const note=t=>{doc.setFontSize(9);for(const l of doc.splitTextToSize(plain(t),W-2*M)){room(6);text(l,M,y+4,9,false);y+=5}};
+ r.warn.forEach(note);
+ const table=(pdf,list,startY)=>pdf.autoTable({startY,margin:{left:M,right:M,bottom:16},theme:"grid",head:[["Date","Company","Start","End","Hours","Status"]],
+   body:list.map(x=>[day(x),x.co,hm(x.s),hm(x.n),hrs(x.h),x.state].map(plain)),
+   styles:{font:"helvetica",fontSize:10,cellPadding:1.8,textColor:navy,lineColor:[150,165,180],lineWidth:.2},
+   headStyles:{fillColor:[226,232,240],textColor:navy,fontStyle:"bold"},rowPageBreak:"avoid",
+   columnStyles:{0:{cellWidth:46},1:{cellWidth:26,halign:"center"},2:{cellWidth:22},3:{cellWidth:22},4:{cellWidth:30,fontStyle:"bold"}},
+   didParseCell:d=>{if(d.section==="body"&&d.column.index===1){d.cell.styles.fillColor=col[d.cell.raw];d.cell.styles.textColor=[255,255,255];d.cell.styles.fontStyle="bold"}}});
+ // A week never spans a page break: measure its table on a spare page first, and start a new page if it will not fit.
+ const height=list=>{const spare=new window.jspdf.jsPDF({unit:"mm",format:[W,2000]});table(spare,list,0);return spare.lastAutoTable.finalY};
+ for(const w of r.weeks){
+  room(8+height(w.list));y+=6;text(w.name,M,y,11,true);
+  {const parts=r.cos.length>1?"   "+w.parts.join("   "):"";doc.setFont("helvetica","normal");doc.setFontSize(8.5);const pw=parts?doc.getTextWidth(plain(parts)):0;
+   if(parts)text(parts,W-M,y,8.5,false,navy,"right");text("Week total "+hrs(w.total),W-M-pw,y,11,true,navy,"right")}
+  table(doc,w.list,y+2);
+  y=doc.lastAutoTable.finalY;
+ }
+ if(!r.weeks.length){y+=8;text("No shifts in these dates.",M,y,11,false)}
+ if(r.skipped.length){room(16);y+=8;text("Not counted",M,y,11,true);y+=1;r.skipped.forEach(note)}
+ const pages=doc.getNumberOfPages();
+ for(let i=1;i<=pages;i++){doc.setPage(i);text(stamp(),M,290,7.5,false,[80,90,100]);text("Page "+i+" of "+pages,W-M,290,7.5,false,[80,90,100],"right")}
+ return doc.output("arraybuffer");
+}
+const say=t=>$("pmsg").textContent=t;
+$("psave").onclick=async()=>{
+ const r=report();if(r.error)return;$("psave").disabled=true;say("Making the PDF…");
+ try{
+  await loadPdf();const file=new File([makePdf(r)],r.file,{type:"application/pdf"});
+  // iPhone: open the share menu, which has Print and Save to Files. Elsewhere: a normal download.
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+   try{await navigator.share({files:[file],title:r.title});say("Done.")}
+   catch(e){if(e?.name==="AbortError")say("Not saved.");else throw e}
+  }else{const u=URL.createObjectURL(file),a=document.createElement("a");a.href=u;a.download=r.file;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);say("Saved. Open the PDF, then choose Print.")}
+ }catch(e){CRASH.add("Print problem",e?.message||"error","");say("The PDF could not be made here. Use Copy as text instead.")}
+ finally{$("psave").disabled=false}
+};
+$("pcopy").onclick=async()=>{const r=report();if(r.error)return;const t=asText(r),a=$("ptext");
+ try{await navigator.clipboard.writeText(t);a.hidden=true;say("Copied. Paste it into an email or note.")}
+ catch(e){a.hidden=false;a.value=t;a.focus();a.select();say("Select the text below and copy it.")}};
+const changed=()=>{say("");$("ptext").hidden=true;preview()};
+for(const [attr,set] of [["p",v=>{mode=v;for(const m of ["week","month","dates"])$("p"+m+"f").hidden=m!==v}],["c",v=>who=v]])
+ document.querySelectorAll("#prn [data-"+attr+"]").forEach(b=>b.onclick=()=>{set(b.dataset[attr]);document.querySelectorAll("#prn [data-"+attr+"]").forEach(o=>o.setAttribute("aria-pressed",o===b));changed()});
+["pweek","pmonth","pfrom","pto"].forEach(i=>$(i).addEventListener("change",changed));
+$("prn").addEventListener("toggle",()=>{if($("prn").open)preview()});
+window.printRefresh=preview;
+// "Print week" under Past weeks and Booked Hours: opens the report on that week.
+window.printWeek=(k,co="ALL")=>{
+ showPage("prn");if(!blocked)options();
+ document.querySelector('#prn [data-c="'+co+'"]').click();document.querySelector('#prn [data-p="week"]').click();
+ $("pweek").value=k;jump=true;changed();
+ scroller().scrollTop=0;
+};window.fit?.();}
+</script>
+<script>
+// Settings: the calendar link
+{const g=i=>document.getElementById(i);
+ g("setbtn").addEventListener("click",()=>{g("calurl").value=calLink();g("calmsg").textContent=""});
+ g("calsave").onclick=async()=>{const u=g("calurl").value.trim(),m=g("calmsg");
+  if(!/^https:\/\/script\.google\.com\/macros\/s\/[^\s]+$/.test(u)){m.textContent="That does not look like the calendar link. It starts https://script.google.com/macros/s/";return}
+  try{localStorage.setItem("calLink",u)}catch(e){m.textContent="This phone would not save the link.";return}
+  m.textContent="Checking…";const r=await reloadCalendar();
+  m.textContent=r==="ok"?"Connected. Shifts read at "+lastOk+".":"Saved, but the calendar did not answer: "+r};
+}
+</script>
+</body></html>
