@@ -243,6 +243,10 @@ body.single .tint { display: block; }
 
 noscript p { color: var(--cream); padding: 2em; text-align: center; }
 
+/* Phones: lighter effects so iPhones don't run out of memory. */
+body.small .page { filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .55)); }
+body.small .shine { mix-blend-mode: normal; background: rgba(255, 255, 255, .35); }
+
 /* ---------- Tap a box to zoom ---------- */
 .gshade {
   position: absolute; inset: 0; z-index: 19; background: rgba(6, 4, 2, .8);
@@ -357,6 +361,7 @@ body { display: flex; flex-direction: column; align-items: stretch; }
       for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
       return URL.createObjectURL(new Blob([bytes], { type: "image/webp" }));
     });
+    document.getElementById("pageData").textContent = "";   // free the 8.5 MB of text once the pictures exist
   })();
   </script>
   <script>
@@ -402,7 +407,9 @@ body { display: flex; flex-direction: column; align-items: stretch; }
 
   var DESK  = { duration: 1300, curl: 80, lift: 60, settleMs: 520, settleAmp: 9 };
   var PHONE = { duration: 900,  curl: 22, lift: 20, settleMs: 320, settleAmp: 5 };
-  var STRIPS = 24;                         // more strips = smoother bend
+  var SMALL = !!(window.matchMedia && matchMedia("(pointer: coarse)").matches);   // phones and tablets (touch screens)
+  var STRIPS = SMALL ? 10 : 24;            // more strips = smoother bend; phones get fewer to save memory
+  if (SMALL) document.body.classList.add("small");   // lighter effects on phones (see .small styles)
   var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
 
   // ---------- Elements ----------
@@ -636,9 +643,12 @@ body { display: flex; flex-direction: column; align-items: stretch; }
   var preloaded = {};
   function preloadAround() {
     var first = spreadMode ? Math.max(0, 2 * pos - 1) : pos;
-    for (var i = first; i <= Math.min(LAST, first + 3); i++) {
-      if (!preloaded[i]) { preloaded[i] = new Image(); preloaded[i].src = PAGES[i].src; }
+    var keep = {};
+    for (var i = Math.max(0, first - 1); i <= Math.min(LAST, first + 3); i++) {
+      keep[i] = preloaded[i] || new Image();
+      if (!preloaded[i]) keep[i].src = PAGES[i].src;
     }
+    preloaded = keep;                          // pages far away are let go, so memory stays small on phones
   }
 
   function finish() {
@@ -893,7 +903,7 @@ body { display: flex; flex-direction: column; align-items: stretch; }
 
   // ---------- Start ----------
 
-  PAGES.forEach(function (pg) { var im = new Image(); im.src = pg.src; if (im.decode) im.decode().catch(function () {}); pg._img = im; });   // ready before any turn
+  // Only the pages near the reader are loaded (see preloadAround), not all twelve at once.
   setMode(wantsSpread());
 })();
 
@@ -1397,7 +1407,7 @@ window.COMIC_BOXES = {"1": [[0.0367, 0.0362, 0.9267, 0.0488], [0.0467, 0.0838, 0
 
   function zoomAt(s, cx, cy, from) {
     from = from || z;
-    var b = baseRect(), k = Math.max(1, Math.min(4, s));
+    var b = baseRect(), k = Math.max(1, Math.min(2.5, s));   // 2.5x is plenty and keeps phones happy
     var px = (cx - b.left - from.x) / from.s, py = (cy - b.top - from.y) / from.s;
     z = k === 1 ? { s: 1, x: 0, y: 0 } : { s: k, x: cx - b.left - px * k, y: cy - b.top - py * k };
   }
