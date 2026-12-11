@@ -21,6 +21,8 @@ CREATIONS = [
     dict(title="Gaz the Plumber and Kenny the Apprentice", kind="Comic · Public", tag="orange", href="/slideshows/gaz-the-plumber",
          blurb="A twelve-page British comedy comic about a plumber and his sneezing apprentice. Turn the pages yourself.", more="Read the comic →",
          thumb="/slideshows/gaz-the-plumber/cover-kenny.jpg", section="slideshows", new=True),
+    dict(title="Pulse Shift Tracker", kind="App · Public", tag="", href="https://pulse-shift-tracker.pulse-shift.workers.dev",
+         blurb="Link your shift calendar, search for your shifts by name, and see your hours worked and booked at a glance.", more="Open the app →", section="apps", new=True),
     dict(title="Archery Score Card", kind="App · Public", tag="", href=None,
          blurb="Keep score end by end, with the totals worked out for you.", more="Arriving soon", section="apps"),
     dict(title="Label Printer", kind="App · Public", tag="", href=None,
