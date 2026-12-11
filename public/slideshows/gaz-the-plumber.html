@@ -209,6 +209,9 @@ body.single .tint { display: block; }
 .t-next  { --tilt: 1.5deg; }
 .t-front { --tilt: -1deg; }
 .t-back  { --tilt: 1.8deg; }
+/* One row everywhere: Front cover | Previous | Next | Back cover */
+.t-front { order: 1; } .t-prev { order: 2; } .t-next { order: 3; } .t-back { order: 4; }
+#bar { flex-wrap: nowrap; }
 .tape:hover { transform: rotate(var(--tilt)) translateY(-2px); }
 .tape:active { transform: rotate(0deg) scale(.97); filter: drop-shadow(0 1px .5px rgba(0, 0, 0, .5)); }   /* pressed flat */
 .tape:disabled { opacity: .35; cursor: default; transform: rotate(var(--tilt)); }
@@ -224,12 +227,8 @@ body.single .tint { display: block; }
   #bar { gap: 6px; row-gap: 6px; padding: 8px 6px 12px; }
   #label { font-size: 15px; }
   .btn { min-width: 0; font-size: 13px; letter-spacing: .3px; padding: 7px 8px; border-width: 2.5px; }
-  .tape { --th: 40px; }
-  .t-prev, .t-next { flex: 0 0 auto; }
-  .t-prev { margin-right: 10px; }
-  .t-front { order: 3; }
-  .t-back  { order: 4; }
-  #bar::after { content: ""; order: 2; flex-basis: 100%; height: 0; }   /* line break: Previous + Next, then the two covers */
+  .tape { --th: min(40px, calc((100cqw - 56px) / 13.1)); margin: 0 1px; }   /* shrink so all four fit in one row */
+  .tape { flex: 0 0 auto; padding: 9px 0; }   /* invisible extra space above and below, so fingers hit them easily */
   #view[aria-pressed="false"] { display: none; }
 }
 
