@@ -1171,6 +1171,7 @@ window.COMIC_BOXES = {"1": [[0.0367, 0.0362, 0.9267, 0.0488], [0.0467, 0.0838, 0
     if (kind === hintKind) { requestAnimationFrame(placeSign); return; }
     var old = hintKind; hintKind = kind;
     if (still()) { putLabel(kind); return; }
+    clearThreads();                            // the old note's threads go with it
     var oldImg = old && hint.querySelector("img");
     var peelDone = oldImg ? peelOff(oldImg, LABELS[old]) : Promise.resolve();
     var img = putLabel(kind);
@@ -1262,6 +1263,14 @@ window.COMIC_BOXES = {"1": [[0.0367, 0.0362, 0.9267, 0.0488], [0.0467, 0.0838, 0
   // ---------- Cotton threads that stick to the screen when the duct tape lands ----------
 
   var NS = "http://www.w3.org/2000/svg", threadLayer = null;
+  /** Fade away and remove every thread (used when the note is peeled off). */
+  function clearThreads() {
+    if (!threadLayer) return;
+    Array.prototype.slice.call(threadLayer.childNodes).forEach(function (g) {
+      var a = g.animate ? g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" }) : null;
+      if (a) a.onfinish = function () { g.remove(); }; else g.remove();
+    });
+  }
   function threads(img) {
     if (!threadLayer) {
       threadLayer = document.createElementNS(NS, "svg");
@@ -1271,7 +1280,7 @@ window.COMIC_BOXES = {"1": [[0.0367, 0.0362, 0.9267, 0.0488], [0.0467, 0.0838, 0
     }
     threadLayer.setAttribute("viewBox", "0 0 " + vpEl.offsetWidth + " " + vpEl.offsetHeight);
     var b = inVp(img.getBoundingClientRect());
-    var n = 2 + Math.floor(Math.random() * 3);
+    var n = 1 + Math.floor(Math.random() * 2);   // one or two threads, never more
     for (var t = 0; t < n; t++) {
       var x, y, dx, dy, pick = Math.random();
       if (pick < .38)      { x = b.x + rnd(4, 14);       y = b.y + rnd(.2, .8) * b.h; dx = -1; dy = rnd(-.3, 1); }   // left end
