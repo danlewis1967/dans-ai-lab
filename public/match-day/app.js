@@ -33,7 +33,7 @@ function pad(n){return (n<10?'0':'')+n;}
 function mmss(s){return pad(Math.floor(s/60))+':'+pad(s%60);}
 function esc(t){return String(t).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';';});}
 function nameOf(id){var p=S.players[id-1];return p?(p.name.trim()||'Player '+id):'Nobody';}
-function teamName(){return S.team.trim()||'My Team';}
+function teamName(){return (C&&C.home&&C.home.name)||S.team.trim()||'My Team';}
 function oppName(){return S.opp.trim()||'Opposition';}
 
 /* ================= the match clock =================
@@ -108,7 +108,7 @@ function kickOff(){
   var blank=starters.filter(function(p){return !p.name.trim();});
   if(blank.length){toast('Add a name for starter number '+blank[0].id+' in Setup.');return;}
   function start(){S.phase='h1';startClock();save();hideToast();render();}
-  if(C.squad.some(function(q){return q.gk;})&&!starters.some(function(p){var q=byId(C.squad,p.sq);return q&&q.gk;}))
+  if(active().some(function(q){return q.gk;})&&!starters.some(function(p){var q=byId(C.squad,p.sq);return q&&q.gk;}))
     confirmSheet('No goalkeeper in your starting 7','Kick off anyway?','Kick off',start);
   else start();
 }
@@ -348,7 +348,7 @@ function setY(y){window.scrollTo(0,y);}
 /* ================= club data: squad, referees, fixtures, past results =================
    Kept separately from the match in progress, so "New match" never touches it. */
 var CLUBKEY='matchday-club-v1', C, BENCH=5;
-function emptyClub(){return {v:1,squad:[],refs:[],fixtures:[],results:[],teams:[],training:[],charges:[],remind:8,next:1};}
+function emptyClub(){return {v:1,squad:[],refs:[],fixtures:[],results:[],teams:[],training:[],charges:[],remind:8,next:1,home:{},seasons:[],season:''};}
 function uid(){return 'x'+Date.now().toString(36)+(C.next++);}
 function loadClub(){
   try{var d=JSON.parse(localStorage.getItem(CLUBKEY));if(d&&d.v===1){C=d;ensureClub();return;}}catch(e){}
@@ -371,14 +371,16 @@ function picked(start){return S.players.filter(function(p){return p.sq&&p.start=
 function seasonStats(since){
   var s={};
   C.results.forEach(function(m){
-    if(m.date<since)return;
+    if(m.date<since||!inSeason(m.date))return;
     function of(n){return s[n]||(s[n]={games:0,secs:0,goals:0});}
     m.mins.forEach(function(x){var o=of(x.name);o.games++;o.secs+=x.secs;});
     m.scorers.forEach(function(n){if(n)of(n).goals++;});
   });
   return s;
 }
-function seasonStart(){var d=new Date();return (d.getMonth()>=7?d.getFullYear():d.getFullYear()-1)+'-08-01';}
+function season(){return byId(C.seasons,C.season)||null;}
+function seasonStart(){var q=season();if(q)return q.start;var d=new Date();return (d.getMonth()>=7?d.getFullYear():d.getFullYear()-1)+'-08-01';}
+function inSeason(date){var q=season();return q?date>=q.start&&date<=q.end:date>=seasonStart();}
 
 /* ---------- opponents ---------- */
 function findTeam(name){var n=String(name||'').trim().toLowerCase();return C.teams.filter(function(t){return t.name.toLowerCase()===n;})[0];}
@@ -470,15 +472,17 @@ function badge(ha){return ha?'<span class="badge '+ha+'">'+(ha==='H'?'HOME':'AWA
 function upcoming(){return C.fixtures.filter(function(f){return !f.played&&f.date>=today();}).sort(byDate);}
 function fixturesHTML(){
   var up=upcoming(),old=C.fixtures.filter(function(f){return !f.played&&f.date<today();}).sort(byDate);
-  return '<button id="fAdd" class="blue big wide">+ Add fixture</button>'+
+  return '<button id="fAdd" class="blue big wide">+ Add fixture</button><button id="fSeason" class="wide">📅 Season, match days and paste fixtures</button>'+
     '<p class="note">'+up.length+' coming up · '+up.filter(function(f){return f.ha==='H';}).length+' home, '+up.filter(function(f){return f.ha==='A';}).length+' away</p>'+
     up.map(fixtureCard).join('')+(old.length?'<h3>Date passed, no result recorded</h3>'+old.map(fixtureCard).join(''):'');
 }
 function lastHomeVenue(){
+  if(C.home.ground)return C.home.ground;
   var h=C.fixtures.filter(function(f){return f.ha==='H'&&f.venue;});return h.length?h[h.length-1].venue:'';
 }
 function useFixture(id){
   var f=byId(C.fixtures,id);if(!f)return;
+  if(!f.opp||!f.ha){editFixture(id);return;}
   if(S.phase==='h1'||S.phase==='ht'||S.phase==='h2'){toast('A match is in progress. Finish it first.');return;}
   if(S.phase==='ft')S=freshState(S);
   S.fixtureId=f.id;S.date=f.date;S.opp=f.opp;S.ha=f.ha;S.venue=f.venue;S.ko=f.ko;S.refId=f.refId;save();go('setup');
@@ -509,9 +513,10 @@ function wireRecords(){
    subs money, tournament planner and backup.
    Several of these "wrap" an earlier function: keep the old one, add to it.
    ===================================================================== */
-function ensureClub(){C.teams=C.teams||[];C.training=C.training||[];C.charges=C.charges||[];C.remind=C.remind===undefined?8:C.remind;}
+function ensureClub(){C.home=C.home||{};C.seasons=C.seasons||[];C.season=C.season||'';C.teams=C.teams||[];C.training=C.training||[];C.charges=C.charges||[];C.remind=C.remind===undefined?8:C.remind;}
 function fx(){return byId(C.fixtures,S.fixtureId);}
 function sq(sid){return byId(C.squad,sid);}
+function active(){return C.squad.filter(function(q){return !q.retired;});}
 function awayOn(q,date){return !!(q.from&&q.to&&date>=q.from&&date<=q.to);}
 /* 'yes', 'maybe', 'no' or '' (no reply) */
 function avail(f,q){if(f&&awayOn(q,f.date))return 'no';return (f&&f.avail&&f.avail[q.id])||'';}
@@ -528,7 +533,7 @@ function redrawKeep(){var y=getY();render(true);setY(y);}
 /* ---------- availability ---------- */
 function tally(f){
   var t={yes:0,maybe:0,no:0,none:0,gk:0};
-  C.squad.forEach(function(q){var a=avail(f,q);t[a||'none']++;if(q.gk&&a==='yes')t.gk++;});
+  active().forEach(function(q){var a=avail(f,q);t[a||'none']++;if(q.gk&&a==='yes')t.gk++;});
   return t;
 }
 function availText(f){var t=tally(f);return '✓ '+t.yes+' · ? '+t.maybe+' · ✗ '+t.no+' · no reply '+t.none;}
@@ -539,7 +544,7 @@ function availSheet(id){
   var f=byId(C.fixtures,id),t=tally(f),keep=$('sheet').scrollTop;
   sheet('<h2>Who can play? v '+esc(f.opp)+'</h2><p id="avSum"><b>'+availText(f)+'</b></p>'+
     (t.gk?'':'<p class="card warn">No goalkeeper has said yes yet.</p>')+(t.yes<ON_PITCH?'<p class="note">You need '+(ON_PITCH-t.yes)+' more for a full 7.</p>':'')+
-    C.squad.map(function(q){var a=avail(f,q);
+    active().map(function(q){var a=avail(f,q);
       return '<div class="av"><span><b>'+(q.gk?'🧤 ':'')+esc(q.name)+'</b>'+(awayOn(q,f.date)?'<small>away</small>':'')+'</span>'+
         [['yes','✓','green'],['maybe','?','amber'],['no','✗','red']].map(function(o){return '<button data-q="'+q.id+'" data-a="'+o[0]+'" class="'+(a===o[0]?o[2]:'')+'" aria-label="'+o[0]+'">'+o[1]+'</button>';}).join('')+'</div>';
     }).join('')+
@@ -726,8 +731,8 @@ function attendance(sid){
 /* ---------- ticking people off (training and money) ---------- */
 function ticks(title,store,yes,footer,after){
   var y=$('ov').hidden?0:$('sheet').scrollTop;
-  var n=C.squad.filter(function(q){return store[q.id];}).length;
-  sheet('<h2>'+title+'</h2><p><b>'+n+' of '+C.squad.length+' '+yes+'</b></p><div class="names">'+C.squad.map(function(q){return '<button data-q="'+q.id+'" class="'+(store[q.id]?'green':'')+'">'+(store[q.id]?'✓ ':'')+esc(q.name)+'</button>';}).join('')+'</div>'+footer+'<div class="row"><button id="kDel" style="color:var(--red)">Delete</button><button id="kDone" class="blue">Done</button></div>');
+  var list=active(),n=list.filter(function(q){return store[q.id];}).length;
+  sheet('<h2>'+title+'</h2><p><b>'+n+' of '+list.length+' '+yes+'</b></p><div class="names">'+list.map(function(q){return '<button data-q="'+q.id+'" class="'+(store[q.id]?'green':'')+'">'+(store[q.id]?'✓ ':'')+esc(q.name)+'</button>';}).join('')+'</div>'+footer+'<div class="row"><button id="kDel" style="color:var(--red)">Delete</button><button id="kDone" class="blue">Done</button></div>');
   $('sheet').scrollTop=y;openedAt=0;
   each('#sheet [data-q]',function(b){b.onclick=function(){store[b.dataset.q]=!store[b.dataset.q];saveClub();ticks(title,store,yes,footer,after);};});
   onClick('kDone',function(){closeSheet();redrawKeep();});
@@ -756,7 +761,7 @@ function moneyHTML(){
   return '<p class="note">A record only. The app never takes or moves money.</p><section class="card"><h2>New charge</h2><label for="cTitle">What for</label><input id="cTitle" maxlength="40" placeholder="January subs">'+
     '<div class="row"><div><label for="cAmt">£ each</label><input id="cAmt" inputmode="decimal"></div><div><label for="cDue">Due by</label><input id="cDue" type="date"></div></div><button id="cAdd" class="blue wide">Add charge</button></section>'+
     '<section class="card"><h2>Charges</h2>'+(C.charges.map(function(c){var p=C.squad.filter(function(q){return c.paid[q.id];}).length;
-      return '<button class="line ch" data-id="'+c.id+'"><span>'+esc(c.title)+' · £'+c.amount.toFixed(2)+'<small>'+p+' paid, '+(C.squad.length-p)+' to pay · £'+(p*c.amount).toFixed(2)+' in'+(c.due&&c.due<today()&&p<C.squad.length?' · OVERDUE':'')+'</small></span><b>Open</b></button>';}).join('')||'<p class="note">None yet.</p>')+'</section>';
+      return '<button class="line ch" data-id="'+c.id+'"><span>'+esc(c.title)+' · £'+c.amount.toFixed(2)+'<small>'+p+' paid, '+(active().filter(function(q){return !c.paid[q.id];}).length)+' to pay · £'+(p*c.amount).toFixed(2)+' in'+(c.due&&c.due<today()&&active().some(function(q){return !c.paid[q.id];})?' · OVERDUE':'')+'</small></span><b>Open</b></button>';}).join('')||'<p class="note">None yet.</p>')+'</section>';
 }
 function wireMoney(){
   onClick('cAdd',function(){
@@ -844,7 +849,7 @@ function choose(sid,start){
 }
 function pickerHTML(){
   var stats=seasonStats(seasonStart()),f=fx();
-  var rows=C.squad.map(function(q){
+  var rows=active().map(function(q){
     var slot=slotFor(q.id),st=slot?slot.start:null,o=stats[q.name]||{games:0,secs:0};
     var reply=f?{yes:'✓ Available · ',maybe:'? Maybe · ',no:'<b style="color:var(--red)">✗ Out</b> · ','':'No reply · '}[avail(f,q)]:'';
     return '<div class="pick3"><span><b>'+esc(num(q))+(q.gk?'🧤 ':'')+esc(q.name)+'</b><small>'+reply+o.games+' games · '+Math.round(o.secs/60)+' min this season</small></span>'+
@@ -864,12 +869,11 @@ function setupHTML(){
       '<button class="role '+(st?'green':'')+'" data-n="'+p.id+'" aria-pressed="'+st+'">'+(st?'★ START':'SUB')+'</button></div>';
   }).join(''):'';
   var next=upcoming()[0];
-  return (!C.squad.length&&!started?'<section class="card warn"><h2>Getting started</h2><p>1. Type your team name below.<br>2. Add your players in More → Club.<br>3. Add your games in Fixtures.<br>4. Back here, pick your 7 and subs.</p></section>':'')+
-    (!started&&next&&!S.fixtureId?'<section class="card"><h2>Next fixture</h2><p>'+badge(next.ha)+' '+esc(shortDate(next.date))+' v <b>'+esc(next.opp)+'</b></p><button id="useNext" data-id="'+next.id+'" class="green wide">Use this fixture</button></section>':'')+
+  return (!started&&(!C.home.name||!active().length||!season())?'<section class="card warn"><h2>Getting started</h2><p>1. Set up your club and home ground.<br>2. Add your players.<br>3. Create your season and match days.<br>4. Back here, pick your 7 and subs.</p><button id="goStart" class="blue wide">'+(!C.home.name?'Set up your club':!active().length?'Add your players':'Create your season')+'</button></section>':'')+
+    (!started&&next&&!S.fixtureId?'<section class="card"><h2>Next fixture</h2><p>'+badge(next.ha)+' '+esc(shortDate(next.date))+(next.opp?' v <b>'+esc(next.opp)+'</b>':' · opponent not set')+'</p><button id="useNext" data-id="'+next.id+'" class="green wide">'+(next.opp?'Use this fixture':'Add the opponent')+'</button></section>':'')+
     '<section class="card"><h2>Match</h2>'+
     '<label for="mDate">Date</label><input type="date" id="mDate" value="'+esc(S.date)+'">'+
-    '<label for="mTeam">Our team</label><input id="mTeam" value="'+esc(S.team)+'" maxlength="40" placeholder="Your team name">'+
-    '<label for="mOpp">Opponent</label><select id="mOpp">'+teamOptions(S.opp)+'</select>'+
+        '<label for="mOpp">Opponent</label><select id="mOpp">'+teamOptions(S.opp)+'</select>'+
     '<label for="mHa">Home or away</label><select id="mHa"><option value="">Choose…</option><option value="H"'+(S.ha==='H'?' selected':'')+'>Home</option><option value="A"'+(S.ha==='A'?' selected':'')+'>Away</option></select>'+
     '<label for="mVenue">Ground address or postcode</label><input id="mVenue" value="'+esc(S.venue)+'" maxlength="100">'+
     (S.ha==='A'&&S.venue?mapLinks(S.venue):'')+
@@ -882,7 +886,6 @@ function setupHTML(){
 }
 function wireSetup(){
   $('mDate').oninput=function(){S.date=this.value;save();};
-  $('mTeam').oninput=function(){S.team=this.value;save();header();};
   function redraw(){save();redrawKeep();}
   function setOpp(name){
     if(S.ha==='A'&&(!S.venue||S.venue===groundOf(S.opp)))S.venue=groundOf(name);
@@ -892,13 +895,18 @@ function wireSetup(){
     if(this.value==='+new'){editTeam(null,function(name){if(name)setOpp(name);else redraw();});return;}
     setOpp(this.value);
   };
-  $('mHa').onchange=function(){S.ha=this.value;if(S.ha==='A'&&!S.venue)S.venue=groundOf(S.opp);redraw();};
+  $('mHa').onchange=function(){
+    S.ha=this.value;
+    if(S.ha==='H'&&(!S.venue||S.venue===groundOf(S.opp)))S.venue=lastHomeVenue();
+    if(S.ha==='A'&&(!S.venue||S.venue===lastHomeVenue()))S.venue=groundOf(S.opp);
+    redraw();};
   $('mVenue').onchange=function(){S.venue=this.value.trim();redraw();};
   $('mRef').onchange=function(){
     if(this.value==='new'){editRef(null,function(id){if(id)S.refId=id;redraw();});return;}
     S.refId=this.value;redraw();
   };
   if($('useNext'))$('useNext').onclick=function(){useFixture(this.dataset.id);};
+  if($('goStart'))$('goStart').onclick=function(){more=C.home.name&&active().length?'season':'club';go('club');};
   if($('goSquad'))$('goSquad').onclick=function(){more='club';go('club');};
   if($('setAvail'))$('setAvail').onclick=function(){availSheet(S.fixtureId);};
   each('.pick3 button',function(b){b.onclick=function(){choose(b.dataset.sid,b.dataset.start==='1');};});
@@ -1015,6 +1023,12 @@ function syncRecord(){
 }
 function reportText(){
   var d=reportData(),x=extras(),L=[];
+  if(young()){
+    L.push(teamName()+' – '+niceDate(),'','MINUTES PLAYED');
+    d.mins.forEach(function(m){L.push(m.name+': '+m.mins+' min');});
+    L.push('','Score and scorers are left out: FA rules say results for Under 11s and younger are not published.');
+    return L.join('\n');
+  }
   L.push((S.phase==='ft'?'FULL TIME':'MATCH SO FAR')+' – '+niceDate());
   L.push(teamName()+' '+d.score[0]+' – '+d.score[1]+' '+oppName());
   L.push((S.ha==='A'?'Away':S.ha==='H'?'Home':'')+(refName(S.refId)?' · Referee: '+refName(S.refId):''),'');
@@ -1046,15 +1060,15 @@ function reportHTML(){
     '</table><p class="note">★ started. Match length '+mmss(d.total)+'. All players added together: '+mmss(d.sum)+'.</p>'+
     '<p class="note">Times are kept in whole seconds. “Minutes” rounds to the nearest minute (30 seconds or more rounds up), so rounded figures may not add up exactly.</p></section>'+
     '<section class="card"><h2>Awards and extras</h2>'+(S.phase==='ft'?sel('potm','⭐ Player of the Match',S.potm)+sel('gkm','🧤 Goalkeeper of the Match',S.gkm):'<p class="note">Choose awards after full time.</p>')+extra+'</section>'+
-    '<button id="copy" class="blue big wide">Copy report</button>';
+    (young()?'<p class="note">Under 11s and younger: the copied report has minutes only. The score and scorers stay on this device.</p>':'')+'<button id="copy" class="blue big wide">Copy report</button>';
 }
 function wireReport(){
   $('copy').onclick=function(){copyText(reportText(),'Copy the report');};
   ['potm','gkm'].forEach(function(k){if($(k))$(k).onchange=function(){S[k]=this.value;save();};});
 }
 function recordsHTML(){
-  var since=yearAgo(),list=C.results.filter(function(m){return m.date>=since;}).sort(byDate).reverse();
-  if(!list.length)return '<section class="card"><h2>Stats and records</h2><p class="note">Finished matches appear here automatically at full time.</p></section>';
+  var since=yearAgo(),q=season(),list=C.results.filter(function(m){return q?inSeason(m.date):m.date>=since;}).sort(byDate).reverse();
+  if(!list.length)return '<section class="card"><h2>Stats and records'+(q?' · '+esc(q.name):'')+'</h2><p class="note">Finished matches appear here automatically at full time.</p></section>';
   var w=0,d=0,l=0,gf=0,ga=0,t=Object.create(null);
   function of(n){return t[n]||(t[n]={games:0,secs:0,goals:0,assists:0,potm:0,saves:0,clean:0,cards:0});}
   list.forEach(function(m){
@@ -1068,14 +1082,14 @@ function recordsHTML(){
   var form=list.slice(0,5).reverse().map(function(m){var r=m.us>m.them?'W':m.us<m.them?'L':'D';return '<span class="form '+r+'">'+r+'</span>';}).join('');
   var names=Object.keys(t).filter(function(n){return t[n].games;}).sort(function(a,b){return t[b].secs-t[a].secs||a.localeCompare(b);});
   var boot=Object.keys(t).filter(function(n){return t[n].goals;}).sort(function(a,b){return t[b].goals-t[a].goals;}).slice(0,5);
-  return '<section class="card"><h2>Past 12 months</h2><table><tr><th>Played</th><th>Won</th><th>Drew</th><th>Lost</th><th>Goals</th></tr>'+
+  return '<section class="card"><h2>'+(q?'Season '+esc(q.name):'Past 12 months')+'</h2><table><tr><th>Played</th><th>Won</th><th>Drew</th><th>Lost</th><th>Goals</th></tr>'+
     '<tr><td>'+list.length+'</td><td>'+w+'</td><td>'+d+'</td><td>'+l+'</td><td>'+gf+'–'+ga+'</td></tr></table></section>'+
     '<section class="card"><h2>Form (last 5)</h2><p>'+form+'</p></section>'+
     (boot.length?'<section class="card"><h2>👟 Golden Boot</h2><table>'+boot.map(function(n,i){return '<tr><td>'+(i+1)+'. '+esc(n)+'</td><td class="num"><b>'+t[n].goals+'</b></td></tr>';}).join('')+'</table></section>':'')+
     '<section class="card"><h2>Players</h2><table><tr><th>Name</th><th class="num">Games</th><th class="num">Mins</th><th class="num">Goals</th></tr>'+
     names.map(function(n){return '<tr><td>'+esc(n)+'</td><td class="num">'+t[n].games+'</td><td class="num">'+Math.round(t[n].secs/60)+'</td><td class="num">'+t[n].goals+'</td></tr>';}).join('')+'</table></section>'+
     '<section class="card scroll"><h2>Awards and training</h2><table class="small"><tr><th>Name</th><th class="num">Ast</th><th class="num">⭐</th><th class="num">Saves/ clean · cards</th><th class="num">Train</th></tr>'+
-    C.squad.map(function(q){var x=of(q.name);return '<tr><td>'+esc(q.name)+'</td><td class="num">'+x.assists+'</td><td class="num">'+x.potm+'</td><td class="num">'+(q.gk?x.saves+' / '+x.clean:x.cards||'–')+'</td><td class="num">'+attendance(q.id)+'</td></tr>';}).join('')+'</table></section>'+
+    C.squad.filter(function(q){return !q.retired||t[q.name];}).map(function(q){var x=of(q.name);return '<tr><td>'+esc(q.name)+'</td><td class="num">'+x.assists+'</td><td class="num">'+x.potm+'</td><td class="num">'+(q.gk?x.saves+' / '+x.clean:x.cards||'–')+'</td><td class="num">'+attendance(q.id)+'</td></tr>';}).join('')+'</table></section>'+
     '<section class="card"><h2>Matches</h2>'+list.map(function(m){
       return '<button class="ev rec" data-id="'+m.id+'"><span class="t">'+m.us+' – '+m.them+'<small>'+(m.us>m.them?'Won':m.us<m.them?'Lost':'Drew')+'</small></span><span>'+esc(m.opp)+'<br><small>'+esc(shortDate(m.date))+' · '+(m.ha==='A'?'Away':m.ha==='H'?'Home':'')+'</small></span><span class="e">View</span></button>';
     }).join('')+'</section>';
@@ -1083,7 +1097,7 @@ function recordsHTML(){
 
 /* ---------- fixtures ---------- */
 function fixtureCard(f){
-  return '<section class="card"><p>'+badge(f.ha)+' <b>'+esc(shortDate(f.date))+(f.ko?' · '+esc(f.ko):' · kick-off TBC')+'</b></p><h2 style="margin:4px 0 0">'+esc(f.opp)+'</h2>'+
+  return '<section class="card"><p>'+badge(f.ha)+' <b>'+esc(shortDate(f.date))+(f.ko?' · '+esc(f.ko):' · kick-off TBC')+'</b></p><h2 style="margin:4px 0 0">'+esc(f.opp||'Opponent to be confirmed')+'</h2>'+
     '<p class="note">'+esc(f.comp||'League')+(f.venue?' · '+esc(f.venue):'')+(f.notes?'<br>📝 '+esc(f.notes):'')+'</p>'+
     (f.ha==='A'&&f.venue?mapLinks(f.venue):'')+(refContact(f.refId)||'<p class="note">🟨 No referee yet</p>')+
     '<button class="wide fAvail" data-id="'+f.id+'">👥 '+availText(f)+'</button>'+
@@ -1092,6 +1106,7 @@ function fixtureCard(f){
 }
 function wireFixtures(){
   onClick('fAdd',function(){editFixture(null);});
+  onClick('fSeason',function(){more='season';go('club');});
   each('.fUse',function(b){b.onclick=function(){useFixture(b.dataset.id);};});
   each('.fEdit',function(b){b.onclick=function(){editFixture(b.dataset.id);};});
   each('.fAvail',function(b){b.onclick=function(){availSheet(b.dataset.id);};});
@@ -1133,12 +1148,12 @@ function editFixture(id,keep){
   };
   onClick('xCancel',closeSheet);
   onClick('xSave',function(){
-    var n=form(),err=!n.date?'Choose a date.':!n.opp?'Choose the opponent.':!n.ha?'Choose Home or Away.':(n.ha==='A'&&!n.venue)?'Away game: add the ground address or postcode so directions work.':'';
+    var n=form(),err=!n.date?'Choose a date.':!n.opp?'':!n.ha?'Choose Home or Away.':(n.ha==='A'&&!n.venue)?'Away game: add the ground address or postcode so directions work.':'';
     if(err){$('xErr').textContent=err;return;}
     var old=byId(C.fixtures,id);
     n.id=id||uid();
     if(old){n.played=old.played;n.avail=old.avail;C.fixtures[C.fixtures.indexOf(old)]=n;}else C.fixtures.push(n);
-    addTeam(n.opp,n.ha==='A'?n.venue:'');
+    if(n.opp)addTeam(n.opp,n.ha==='A'?n.venue:'');
     saveClub();closeSheet();render(true);toast('Fixture saved');
   });
   if(id)onClick('xDel',function(){confirmSheet('Delete fixture?',f.opp+' on '+shortDate(f.date),'Delete',function(){C.fixtures=C.fixtures.filter(function(x){return x.id!==id;});saveClub();render(true);});});
@@ -1152,12 +1167,16 @@ function editPlayer(id){
     '<label for="pNum">Shirt number (optional)</label><input id="pNum" inputmode="numeric" maxlength="3" value="'+esc(q.num||'')+'">'+
     '<div class="row"><div><label for="pFrom">Away from</label><input id="pFrom" type="date" value="'+esc(q.from||'')+'"></div><div><label for="pTo">Away until</label><input id="pTo" type="date" value="'+esc(q.to||'')+'"></div></div>'+
     '<p id="pErr" class="note" style="color:var(--red)"></p><div class="row"><button id="pCancel">Cancel</button><button id="pSave" class="green">Save player</button></div>'+
-    (id?'<button id="pDel" class="red wide">Remove from squad</button>':''));
+    (id?(q.retired?'<button id="pBack" class="green wide">Bring back into the squad</button>':'<button id="pRetire" class="amber wide">Retire player (keeps their records)</button>')+'<button id="pDel" class="red wide">Delete (added by mistake)</button>':''));
+  if(id&&q.retired)onClick('pBack',function(){delete q.retired;saveClub();closeSheet();redrawKeep();});
+  if(id&&!q.retired)onClick('pRetire',function(){confirmSheet('Retire '+q.name+'?','They leave the team sheet and lists. Past records stay, and you can bring them back.','Retire',function(){
+    q.retired=today();var slot=slotFor(id);if(slot&&!live){slot.sq=null;slot.name='';slot.start=false;S.plan=null;save();}
+    saveClub();render(true);});});
   onClick('pCancel',closeSheet);
   onClick('pSave',function(){
     var name=$('pName').value.trim();
     if(!name){$('pErr').textContent='Type a name.';return;}
-    if(C.squad.some(function(x){return x.id!==id&&x.name.toLowerCase()===name.toLowerCase();})){$('pErr').textContent='That name is already in the squad. Add a surname initial.';return;}
+    if(C.squad.some(function(x){return x.id!==id&&x.name.toLowerCase()===name.toLowerCase();})){$('pErr').textContent='That name is already in the squad or retired list. Add a surname initial.';return;}
     var p=byId(C.squad,id);
     if(p){
       /* keep past records under the new name */
@@ -1172,7 +1191,7 @@ function editPlayer(id){
     p.name=name;p.gk=!!$('pGk').value;p.num=$('pNum').value.trim();p.from=$('pFrom').value;p.to=$('pTo').value||p.from;
     saveClub();closeSheet();redrawKeep();
   });
-  if(id)onClick('pDel',function(){confirmSheet('Remove from squad?',q.name+'. Past match records are kept.','Remove',function(){
+  if(id)onClick('pDel',function(){confirmSheet('Delete '+q.name+'?','Use this only if added by mistake. Past match results still show the name.','Delete',function(){
     C.squad=C.squad.filter(function(x){return x.id!==id;});
     var slot=slotFor(id);if(slot&&!live){slot.sq=null;slot.name='';slot.start=false;save();}
     saveClub();render(true);});});
@@ -1181,27 +1200,32 @@ function editPlayer(id){
 /* ---------- "More" menu ---------- */
 var more='club';
 function clubHTML(){
-  var menu='<div class="menu">'+[['club','Club'],['training','Training'],['money','Subs £'],['cup','Tournament'],['backup','Backup']].map(function(o){return '<button data-m="'+o[0]+'" class="'+(more===o[0]?'navy':'')+'">'+o[1]+'</button>';}).join('')+'</div>';
+  var menu='<div class="menu">'+[['club','Club'],['season','Season'],['training','Training'],['money','Subs £'],['cup','Tournament'],['backup','Backup']].map(function(o){return '<button data-m="'+o[0]+'" class="'+(more===o[0]?'navy':'')+'">'+o[1]+'</button>';}).join('')+'</div>';
+  if(more==='season')return menu+seasonHTML();
   if(more==='training')return menu+trainingHTML();
   if(more==='money')return menu+moneyHTML();
   if(more==='cup')return menu+cupHTML();
   if(more==='backup')return menu+backupHTML();
-  return menu+'<section class="card"><h2>Squad ('+C.squad.length+')</h2>'+C.squad.map(function(q){
-      return '<button class="line sq" data-id="'+q.id+'"><span>'+esc(num(q))+(q.gk?'🧤 ':'')+esc(q.name)+(q.gk?' <small>Goalkeeper</small>':'')+'</span><b>Edit</b></button>';}).join('')+
-    '<button id="sqAdd" class="blue wide">+ Add player</button></section>'+teamsHTML()+
+  var gone=C.squad.filter(function(q){return q.retired;});
+  function row(q){return '<button class="line sq" data-id="'+q.id+'"><span>'+esc(num(q))+(q.gk?'🧤 ':'')+esc(q.name)+(q.gk?' <small>Goalkeeper</small>':'')+(q.retired?' <small>Retired '+esc(shortDate(q.retired))+'</small>':'')+'</span><b>Edit</b></button>';}
+  return menu+homeHTML()+'<section class="card"><h2>Squad ('+active().length+')</h2>'+active().map(row).join('')+
+    '<button id="sqAdd" class="blue wide">+ Add new player</button>'+
+    (gone.length?'<h3>Retired players ('+gone.length+')</h3>'+gone.map(row).join(''):'')+'</section>'+teamsHTML()+
     '<section class="card"><h2>Referees ('+C.refs.length+')</h2>'+C.refs.map(function(r){
       return '<button class="line rf" data-id="'+r.id+'"><span>'+esc(r.name)+' <small>'+esc(r.phone)+'</small></span><b>Edit</b></button>';}).join('')+
     '<button id="rfAdd" class="blue wide">+ Add referee</button></section>'+
     '<section class="card"><h2>Match day reminder</h2><label for="remind">Nudge me if I have made no changes for</label><select id="remind">'+[0,5,8,10,12].map(function(n){return '<option value="'+n+'"'+(C.remind===n?' selected':'')+'>'+(n?n+' minutes':'Never')+'</option>';}).join('')+'</select></section>'+
-    '<section class="card"><h2>About · Beta 1.0</h2><p><b>Put it on your phone</b><br>iPhone: open this page in Safari, tap Share, then Add to Home Screen.<br>Android: open in Chrome, tap the ⋮ menu, then Install app.</p>'+
+    '<section class="card"><h2>About · Beta 1.1</h2><p><b>Put it on your phone</b><br>iPhone: open this page in Safari, tap Share, then Add to Home Screen.<br>Android: open in Chrome, tap the ⋮ menu, then Install app.</p>'+
     '<p class="note">Everything you type stays on this device. Nothing is sent to us. Use More → Backup now and then.</p></section>';
 }
 function wireClub(){
   each('.menu button',function(b){b.onclick=function(){more=b.dataset.m;render(true);};});
+  if(more==='season')return wireSeason();
   if(more==='training')return wireTraining();
   if(more==='money')return wireMoney();
   if(more==='cup')return wireCup();
   if(more==='backup')return wireBackup();
+  wireHome();
   onClick('sqAdd',function(){editPlayer(null);});onClick('rfAdd',function(){editRef(null);});onClick('tmAdd',function(){editTeam(null);});
   each('.sq',function(b){b.onclick=function(){editPlayer(b.dataset.id);};});
   each('.rf',function(b){b.onclick=function(){editRef(b.dataset.id);};});
@@ -1209,9 +1233,168 @@ function wireClub(){
   $('remind').onchange=function(){C.remind=+this.value;saveClub();};
 }
 
+/* ================= our club, leagues, seasons ================= */
+/* A starting list, not every league. "Other" lets a coach type their own. */
+var LEAGUES=[
+  ['Devon',['Exeter and District Youth League','Pioneer Youth League','Adrenalin Devon Junior & Minor League','North Devon Youth League','Devon Girls Football League','Devon County Youth League (U18)']],
+  ['South West England',['Cornwall Youth Football League','Dorset Youth Football League','Bournemouth Youth Football League','Avon Youth League','Cheltenham Youth Football League','Mid Wilts Youth Football League']],
+  ['Rest of England',['Accrington and District Junior Football League','Central Warwickshire Youth Football League','Eastern Junior Alliance','Fylde & Lancashire Youth Football League','Herefordshire Junior Football League','Kent Youth League','Mid Solent Youth Football League','Mid Sussex Youth Football League','Midland Junior Premier League','Norfolk Combined Youth Football League','Oxfordshire Youth Football League','Penrith and District Junior Football League','Portsmouth Youth Football League','Sheffield & District Junior Sunday League','Surrey Youth League','Teesside Junior Football Alliance League','West Herts Youth League']],
+  ['Scotland',['Aberdeen & District Juvenile Football Association','Ayrshire Youth Football League','Central Scotland Football Association','Dundee & District Youth Football Association','Glasgow and District Youth Football League','Moray Firth Youth League','Scottish Borders Junior FA']],
+  ['Wales',['Swansea Junior Football League']],
+  ['Northern Ireland',['Derry & District Youth Football Association','Lisburn Invitational Junior League','Mid-Ulster Youth League','South Belfast Youth League']]
+];
+var AGES=['U7','U8','U9','U10','U11','U12','U13','U14','U15','U16','U17','U18','Adult'];
+function young(){var n=parseInt(String(C.home.age||'').slice(1),10);return n>0&&n<=11;}
+function knownLeague(n){return LEAGUES.some(function(g){return g[1].indexOf(n)>=0;});}
+function homeHTML(){
+  var h=C.home,other=h.league&&!knownLeague(h.league);
+  var opts='<option value="">Choose your league…</option>'+LEAGUES.map(function(g){return '<optgroup label="'+g[0]+'">'+g[1].map(function(n){return '<option'+(n===h.league?' selected':'')+'>'+esc(n)+'</option>';}).join('')+'</optgroup>';}).join('')+
+    '<option value="+other"'+(other?' selected':'')+'>Other (type it)…</option>';
+  return '<section class="card"><h2>Our club</h2>'+
+    '<label for="hName">Club or team name</label><input id="hName" maxlength="40" value="'+esc(h.name||'')+'">'+
+    '<label for="hGround">Home ground (address or postcode)</label><input id="hGround" maxlength="100" value="'+esc(h.ground||'')+'">'+
+    (h.ground?mapLinks(h.ground):'')+
+    '<label for="hAge">Age group</label><select id="hAge"><option value="">Choose…</option>'+AGES.map(function(a){return '<option'+(a===h.age?' selected':'')+'>'+a+'</option>';}).join('')+'</select>'+
+    '<label for="hLeague">League</label><select id="hLeague">'+opts+'</select>'+
+    '<input id="hOther" maxlength="80" placeholder="League name" value="'+esc(other?h.league:'')+'"'+(other?'':' hidden')+' aria-label="League name">'+
+    '<button id="hSave" class="green wide">Save club</button></section>'+
+    (h.league==='Exeter and District Youth League'?
+      '<section class="card"><h2>Exeter and District Youth League</h2><p>Age groups U7 to U16. Matches are usually on Saturdays. County governing body: Devon FA.</p>'+
+      '<a class="btn" target="_blank" rel="noopener" href="https://www.exeteryouthleague.co.uk">League website</a>'+
+      '<a class="btn" style="margin-top:8px" target="_blank" rel="noopener" href="https://fulltime.thefa.com/index.html?league=341110202">Fixtures on FA Full-Time</a></section>':'');
+}
+function wireHome(){
+  if(!$('hSave'))return;
+  $('hLeague').onchange=function(){$('hOther').hidden=this.value!=='+other';};
+  onClick('hSave',function(){
+    var h=C.home;
+    h.name=$('hName').value.trim();h.ground=$('hGround').value.trim();h.age=$('hAge').value;
+    h.league=$('hLeague').value==='+other'?$('hOther').value.trim():$('hLeague').value;
+    S.team=h.name;save();saveClub();header();redrawKeep();toast('Club saved');
+  });
+}
+var DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+function datesIn(q,day){
+  var out=[],d=new Date(q.start+'T12:00');
+  while(d.getDay()!==day)d.setDate(d.getDate()+1);
+  while(isoDate(d)<=q.end&&out.length<80){out.push(isoDate(d));d.setDate(d.getDate()+7);}
+  return out;
+}
+function fixtureOn(date){return C.fixtures.filter(function(f){return f.date===date;})[0];}
+function blankFixture(date){return {id:uid(),date:date,ko:'',opp:'',ha:'',venue:'',refId:'',comp:'League'};}
+function seasonHTML(){
+  var q=season(),html='<section class="card"><h2>Season</h2>';
+  if(C.seasons.length>1)html+='<label for="sPick">Current season</label><select id="sPick">'+C.seasons.map(function(x){return '<option value="'+x.id+'"'+(x.id===C.season?' selected':'')+'>'+esc(x.name)+'</option>';}).join('')+'</select>';
+  if(q)html+='<p><b>'+esc(q.name)+'</b><br>'+esc(shortDate(q.start))+' to '+esc(shortDate(q.end))+'</p><button id="sEdit" class="wide">Change dates</button>';
+  else html+='<p class="note">Create a season to choose your match days.</p>';
+  html+='<button id="sNew" class="blue wide">+ Create new season</button></section>';
+  if(q){
+    var day=q.day===undefined?6:q.day,list=datesIn(q,day);
+    C.fixtures.forEach(function(f){if(f.date>=q.start&&f.date<=q.end&&list.indexOf(f.date)<0)list.push(f.date);});
+    list.sort();
+    var count=list.filter(fixtureOn).length;
+    html+='<section class="card"><h2>Match days ('+count+')</h2><label for="sDay">Show every</label><select id="sDay">'+DAYS.map(function(n,i){return '<option value="'+i+'"'+(i===day?' selected':'')+'>'+n+'</option>';}).join('')+'</select>'+
+      '<p class="note">Tap the dates you play. Tap again to remove one with no opponent.</p><div class="days">'+list.map(function(d){
+        var f=fixtureOn(d);return '<button data-d="'+d+'" class="'+(f?f.opp?'blue':'green':'')+'" aria-pressed="'+!!f+'">'+new Date(d+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'})+(f&&f.opp?'<small>'+esc(f.opp)+'</small>':'')+'</button>';}).join('')+'</div>'+
+      '<label for="sOther">Another date</label><input id="sOther" type="date" min="'+q.start+'" max="'+q.end+'"><button id="sAddDate" class="wide">Add this date</button></section>';
+  }
+  return html+'<section class="card"><h2>Paste fixtures</h2><p class="note">On your league’s FA Full-Time page, select your fixtures, copy them, and paste here. You check them before anything is added.</p>'+
+    '<label for="sFt">Our team name as Full-Time shows it (if different)</label><input id="sFt" maxlength="60" value="'+esc(C.home.ftName||'')+'">'+
+    '<label for="sPaste">Pasted fixtures</label><textarea id="sPaste" rows="6"></textarea><button id="sRead" class="blue wide">Read fixtures</button></section>';
+}
+function editSeason(id){
+  var now=new Date(),y=now.getMonth()>=5?now.getFullYear():now.getFullYear()-1;
+  var q=byId(C.seasons,id)||{name:y+'–'+String(y+1).slice(2),start:y+'-09-01',end:(y+1)+'-05-31'};
+  sheet('<h2>'+(id?'Change':'Create')+' season</h2><label for="nName">Season name</label><input id="nName" maxlength="30" value="'+esc(q.name)+'">'+
+    '<label for="nStart">First day</label><input id="nStart" type="date" value="'+q.start+'"><label for="nEnd">Last day</label><input id="nEnd" type="date" value="'+q.end+'">'+
+    '<p id="nErr" class="note" style="color:var(--red)"></p><div class="row"><button id="nCancel">Cancel</button><button id="nSave" class="green">Save season</button></div>'+
+    (id?'<button id="nDel" class="red wide">Delete season</button>':''));
+  onClick('nCancel',closeSheet);
+  onClick('nSave',function(){
+    var name=$('nName').value.trim(),a=$('nStart').value,b=$('nEnd').value;
+    var err=!name?'Give the season a name.':!a||!b?'Enter both dates.':b<=a?'The last day must be after the first.':(new Date(b)-new Date(a))>550*864e5?'A season can be 18 months at most.':'';
+    if(err){$('nErr').textContent=err;return;}
+    var x=byId(C.seasons,id);if(!x){x={id:uid()};C.seasons.push(x);}
+    x.name=name;x.start=a;x.end=b;C.season=x.id;saveClub();closeSheet();redrawKeep();
+  });
+  if(id)onClick('nDel',function(){confirmSheet('Delete season?','Fixtures and results are kept.','Delete',function(){
+    C.seasons=C.seasons.filter(function(x){return x.id!==id;});C.season=C.seasons.length?C.seasons[C.seasons.length-1].id:'';saveClub();render(true);});});
+}
+function toggleDate(d){
+  var f=fixtureOn(d);
+  if(!f)C.fixtures.push(blankFixture(d));
+  else if(f.opp){toast('That date has a match. Change it under Fixtures.');return;}
+  else C.fixtures.splice(C.fixtures.indexOf(f),1);
+  saveClub();redrawKeep();
+}
+/* ---------- reading pasted fixtures ---------- */
+var MONTHS=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+var DATE_RE=/(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2})|(\d{1,2})(?:st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{4}|\d{2})/ig;
+function words(n){return n.toLowerCase().replace(/[^a-z0-9 ]+/g,' ').split(' ').filter(function(w){return w&&!/^(fc|afc|youth|junior|juniors|u\d+|under\d*|the)$/.test(w);});}
+function isUs(team,name){var t=words(team),u=words(name);return u.length>0&&u.every(function(w){return t.indexOf(w)>=0;});}
+function readFixtures(text,name){
+  var marks=[],m;DATE_RE.lastIndex=0;
+  while((m=DATE_RE.exec(text))){
+    var dd=+(m[1]||m[4]),mm=m[2]?+m[2]:MONTHS.indexOf(m[5].toLowerCase())+1,yy=+(m[3]||m[6]);if(yy<100)yy+=2000;
+    var dt=new Date(yy,mm-1,dd);
+    if(dt.getMonth()===mm-1&&dt.getDate()===dd)marks.push({date:isoDate(dt),from:m.index,to:DATE_RE.lastIndex});
+  }
+  var found=[],skipped=0;
+  marks.forEach(function(k,i){
+    var part=text.slice(k.to,i+1<marks.length?marks[i+1].from:text.length);
+    var time=part.match(/\b([01]?\d|2[0-3])[:.]([0-5]\d)\b/);
+    if(time)part=part.replace(time[0],'\n');
+    var bits=part.replace(/[ ]+(vs?\.?)[ ]+/ig,'\n$1\n').split(/[\n\t]+| {2,}/).map(function(x){return x.trim();}).filter(Boolean);
+    var v=-1;bits.some(function(x,n){if(/^(v|vs)\.?$/i.test(x)){v=n;return true;}return false;});
+    if(v<1||v+1>=bits.length){skipped++;return;}
+    var h=bits[v-1],a=bits[v+1],us=isUs(h,name)?'H':isUs(a,name)?'A':'';
+    if(!us){skipped++;return;}
+    var venue=bits.slice(v+2).filter(function(x){return x!==a&&/venue|ground|field|park|pitch|school|centre|sports|meadow|club|road|lane/i.test(x);})[0]||'';
+    found.push({date:k.date,ko:time?pad(+time[1])+':'+time[2]:'',ha:us,opp:(us==='H'?a:h).slice(0,40),venue:venue.replace(/^venue:\s*/i,'').slice(0,100)});
+  });
+  return {found:found,skipped:skipped};
+}
+function addPasted(list){
+  var added=0;
+  list.forEach(function(p){
+    if(C.fixtures.some(function(f){return f.date===p.date&&f.opp.toLowerCase()===p.opp.toLowerCase();}))return;
+    var f=C.fixtures.filter(function(x){return x.date===p.date&&!x.opp;})[0];
+    if(!f){f=blankFixture(p.date);C.fixtures.push(f);}
+    f.ko=p.ko;f.opp=p.opp;f.ha=p.ha;f.venue=p.ha==='H'?(lastHomeVenue()||p.venue):(p.venue||groundOf(p.opp));
+    addTeam(p.opp,p.ha==='A'?f.venue:'');added++;
+  });
+  saveClub();return added;
+}
+function wireSeason(){
+  if($('sPick'))$('sPick').onchange=function(){C.season=this.value;saveClub();redrawKeep();};
+  onClick('sNew',function(){editSeason(null);});
+  if($('sEdit'))onClick('sEdit',function(){editSeason(C.season);});
+  if($('sDay'))$('sDay').onchange=function(){season().day=+this.value;saveClub();redrawKeep();};
+  each('.days button',function(b){b.onclick=function(){toggleDate(b.dataset.d);};});
+  if($('sAddDate'))onClick('sAddDate',function(){
+    var d=$('sOther').value,q=season();
+    if(!d||d<q.start||d>q.end){toast('Choose a date inside the season.');return;}
+    if(fixtureOn(d)){toast('That date is already a match day.');return;}
+    toggleDate(d);
+  });
+  onClick('sRead',function(){
+    C.home.ftName=$('sFt').value.trim();saveClub();
+    var name=C.home.ftName||C.home.name;
+    if(!name){toast('Save your club name first, under Club.');return;}
+    var r=readFixtures($('sPaste').value,name);
+    if(!r.found.length){sheet('<h2>No fixtures found</h2><p>I looked for a date, then two team names with “v” or “VS” between them, one of them “'+esc(name)+'”. Check the name above matches Full-Time.</p><button id="rClose" class="wide">Close</button>');onClick('rClose',closeSheet);return;}
+    sheet('<h2>Add '+r.found.length+' fixture'+(r.found.length>1?'s':'')+'?</h2>'+r.found.map(function(p){return '<p>'+badge(p.ha)+' <b>'+esc(shortDate(p.date))+'</b> '+esc(p.ko)+'<br>'+esc(p.opp)+(p.venue?'<br><small>'+esc(p.venue)+'</small>':'')+'</p>';}).join('')+
+      (r.skipped?'<p class="note">'+r.skipped+' other date(s) skipped: not your team, or not readable.</p>':'')+
+      '<div class="row"><button id="rCancel">Cancel</button><button id="rAdd" class="green">Add them</button></div>');
+    onClick('rCancel',closeSheet);
+    onClick('rAdd',function(){var n=addPasted(r.found);closeSheet();redrawKeep();toast(n+' added. Already listed ones were left alone.');});
+  });
+}
+
 /* ================= start-up ================= */
 loadClub();
 S=load();
+if(!C.home.name&&S.team.trim()){C.home.name=S.team.trim();saveClub();}
 if(S.phase!=='pre')tab='match';
 if(S.phase==='ft')tab='report';
 each('#tabs button',function(b){b.onclick=function(){go(b.dataset.tab);};});

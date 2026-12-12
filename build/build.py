@@ -34,7 +34,7 @@ CREATIONS = [
          more="Open the app →", thumb="/apps/address-printer.jpg", section="apps", new=True),
     dict(title="Match Day", kind="App · Invite only · Beta", tag="", href="/match-day",
          blurb="For grassroots football coaches. Pick your team, run the match clock, record goals and substitutions, and see every player's minutes at full time. Starts empty, works with no signal, and everything you type stays on your own device.",
-         more="Open Beta 1.0 →", thumb="/apps/match-day.jpg", section="apps", new=True),
+         more="Open Beta 1.1 →", thumb="/apps/match-day.jpg", section="apps", new=True),
     dict(title="Archery Score Card", kind="App · Public", tag="", href=None,
          blurb="Keep score end by end, with the totals worked out for you.", more="Arriving soon", section="apps"),
 ]
