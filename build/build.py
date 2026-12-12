@@ -127,7 +127,7 @@ home = f'''
 <div class="tiles">
 <a class="tile" href="/apps">{ICON["target"]}Apps</a>
 <a class="tile" href="/slideshows">{ICON["slides"]}Slideshows</a>
-<a class="tile" href="/videos">{ICON["printer"].replace('<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/>', '<rect x="2" y="5" width="15" height="14" rx="2"/><path d="M17 10l5-3v10l-5-3z"/>')}Videos</a>
+<a class="tile" href="/gallery"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16l-5-5-9 9"/></svg>Gallery</a>
 <a class="tile" href="/forum">{ICON["chat"]}Forum</a>
 </div>
 </section>
