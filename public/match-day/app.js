@@ -472,7 +472,7 @@ function badge(ha){return ha?'<span class="badge '+ha+'">'+(ha==='H'?'HOME':'AWA
 function upcoming(){return C.fixtures.filter(function(f){return !f.played&&f.date>=today();}).sort(byDate);}
 function fixturesHTML(){
   var up=upcoming(),old=C.fixtures.filter(function(f){return !f.played&&f.date<today();}).sort(byDate);
-  return '<button id="fAdd" class="blue big wide">+ Add fixture</button><button id="fSeason" class="wide">📅 Season, match days and paste fixtures</button>'+
+  return '<button id="fAdd" class="blue big wide">+ Add fixture</button><button id="fImport" class="wide">📂 Import file</button><input id="fFile" type="file" accept=".csv,.txt,text/csv,text/plain,text/comma-separated-values,application/vnd.ms-excel" hidden><button id="fSeason" class="wide">📅 Season, match days and paste fixtures</button>'+
     '<p class="note">'+up.length+' coming up · '+up.filter(function(f){return f.ha==='H';}).length+' home, '+up.filter(function(f){return f.ha==='A';}).length+' away</p>'+
     up.map(fixtureCard).join('')+(old.length?'<h3>Date passed, no result recorded</h3>'+old.map(fixtureCard).join(''):'');
 }
@@ -1105,6 +1105,7 @@ function fixtureCard(f){
     '<div class="row"><button class="green fUse" data-id="'+f.id+'">Use for match</button><button class="fEdit" data-id="'+f.id+'">Edit</button></div></section>';
 }
 function wireFixtures(){
+  wireImport();
   onClick('fAdd',function(){editFixture(null);});
   onClick('fSeason',function(){more='season';go('club');});
   each('.fUse',function(b){b.onclick=function(){useFixture(b.dataset.id);};});
@@ -1152,7 +1153,7 @@ function editFixture(id,keep){
     if(err){$('xErr').textContent=err;return;}
     var old=byId(C.fixtures,id);
     n.id=id||uid();
-    if(old){n.played=old.played;n.avail=old.avail;C.fixtures[C.fixtures.indexOf(old)]=n;}else C.fixtures.push(n);
+    if(old){n.played=old.played;n.avail=old.avail;n.leagueVenue=old.leagueVenue;C.fixtures[C.fixtures.indexOf(old)]=n;}else C.fixtures.push(n);
     if(n.opp)addTeam(n.opp,n.ha==='A'?n.venue:'');
     saveClub();closeSheet();render(true);toast('Fixture saved');
   });
@@ -1215,7 +1216,7 @@ function clubHTML(){
       return '<button class="line rf" data-id="'+r.id+'"><span>'+esc(r.name)+' <small>'+esc(r.phone)+'</small></span><b>Edit</b></button>';}).join('')+
     '<button id="rfAdd" class="blue wide">+ Add referee</button></section>'+
     '<section class="card"><h2>Match day reminder</h2><label for="remind">Nudge me if I have made no changes for</label><select id="remind">'+[0,5,8,10,12].map(function(n){return '<option value="'+n+'"'+(C.remind===n?' selected':'')+'>'+(n?n+' minutes':'Never')+'</option>';}).join('')+'</select></section>'+
-    '<section class="card"><h2>About · Beta 1.1</h2><p><b>Put it on your phone</b><br>iPhone: open this page in Safari, tap Share, then Add to Home Screen.<br>Android: open in Chrome, tap the ⋮ menu, then Install app.</p>'+
+    '<section class="card"><h2>About · Beta 1.2</h2><p><b>Put it on your phone</b><br>iPhone: open this page in Safari, tap Share, then Add to Home Screen.<br>Android: open in Chrome, tap the ⋮ menu, then Install app.</p>'+
     '<p class="note">Everything you type stays on this device. Nothing is sent to us. Use More → Backup now and then.</p></section>';
 }
 function wireClub(){
@@ -1364,6 +1365,152 @@ function addPasted(list){
     addTeam(p.opp,p.ha==='A'?f.venue:'');added++;
   });
   saveClub();return added;
+}
+/* ---------- importing a fixtures file (CSV) ----------
+   Headings understood: Date, KickOff, Home, Away, Venue, Competition, Status.
+   A teams file (Team, HomeVenue) and plain pasted text work too. */
+function parseCSV(text){
+  var rows=[],row=[],cell='',quoted=false;
+  for(var i=0;i<text.length;i++){
+    var c=text[i];
+    if(quoted){if(c!=='"')cell+=c;else if(text[i+1]==='"'){cell+='"';i++;}else quoted=false;}
+    else if(c==='"')quoted=true;
+    else if(c===','){row.push(cell);cell='';}
+    else if(c==='\n'){row.push(cell);rows.push(row);row=[];cell='';}
+    else if(c!=='\r')cell+=c;
+  }
+  row.push(cell);rows.push(row);
+  return rows.filter(function(r){return r.join('').trim();});
+}
+function fileDate(t){
+  var m=String(t).trim().match(/^(\d{4})-(\d\d)-(\d\d)$/),y,mo,d;
+  if(m){y=+m[1];mo=+m[2];d=+m[3];}
+  else{m=String(t).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2})$/);if(!m)return '';d=+m[1];mo=+m[2];y=+m[3];if(y<100)y+=2000;}
+  var x=new Date(y,mo-1,d);
+  return x.getMonth()===mo-1&&x.getDate()===d?isoDate(x):'';
+}
+function readFile(text,name){
+  text=text.replace(/^﻿/,'');
+  var rows=parseCSV(text),head=(rows.shift()||[]).map(function(h){return h.toLowerCase().replace(/[^a-z]/g,'');});
+  function col(r,k){var i=head.indexOf(k);return i<0?'':String(r[i]||'').trim();}
+  var out={found:[],postponed:[],teams:{},past:0};
+  function team(n,ground){
+    n=n.slice(0,40);if(!n||isUs(n,name))return;
+    var k=n.toLowerCase();out.teams[k]=out.teams[k]||{name:n,venue:''};
+    if(ground)out.teams[k].venue=ground.slice(0,100);
+  }
+  if(head.indexOf('team')>=0&&head.indexOf('homevenue')>=0){rows.forEach(function(r){team(col(r,'team'),col(r,'homevenue'));});return out;}
+  if(head.indexOf('date')<0||head.indexOf('home')<0||head.indexOf('away')<0){
+    out.found=readFixtures(text,name).found.map(function(p){p.comp='League';return p;});
+    out.found.forEach(function(p){team(p.opp,p.ha==='A'?p.venue:'');});
+    out.found=out.found.filter(function(p){return p.date>=today();});
+    return out;
+  }
+  var grounds={};
+  rows.forEach(function(r){if(col(r,'venue'))grounds[col(r,'home').toLowerCase()]=col(r,'venue');});
+  rows.forEach(function(r){
+    var h=col(r,'home'),a=col(r,'away'),date=fileDate(col(r,'date')),us=isUs(h,name)?'H':isUs(a,name)?'A':'';
+    if(!us||!date)return;
+    var status=col(r,'status')||col(r,'result');
+    var opp=us==='H'?a:h,time=col(r,'kickoff').match(/^(\d{1,2})[:.](\d\d)/);
+    team(opp,grounds[opp.toLowerCase()]||'');
+    if(date<today()||/^played/i.test(status)){if(!/postponed|cancel/i.test(status))out.past++;return;}
+    var p={date:date,ko:time?pad(+time[1])+':'+time[2]:'',ha:us,opp:opp.slice(0,40),venue:col(r,'venue').slice(0,100),
+      comp:/cup|plate|trophy|u\d+[cp]\b/i.test(col(r,'competition'))?'Cup':'League'};
+    (/postponed|cancel|abandon/i.test(status)?out.postponed:out.found).push(p);
+  });
+  return out;
+}
+var PC_RE=/\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b/i;
+/* Works out what would change, without changing anything yet. */
+function planImport(data){
+  var plan={add:[],move:[],update:[],off:[],same:0},used=[];
+  function same(f,p){return String(f.opp||'').toLowerCase()===p.opp.toLowerCase();}
+  function key(p){return (p.opp+'|'+p.ha+'|'+p.comp).toLowerCase();}
+  function venueFor(p){
+    var g=groundOf(p.opp);
+    if(p.ha==='H')return p.venue||C.home.ground||lastHomeVenue();
+    return PC_RE.test(g)?g:(p.venue||g);
+  }
+  var rest=[];
+  data.found.forEach(function(p){
+    var f=C.fixtures.filter(function(x){return !x.played&&x.date===p.date&&same(x,p)&&used.indexOf(x)<0;})[0];
+    if(!f){rest.push(p);return;}
+    used.push(f);
+    var v=venueFor(p),newVenue=v&&(!f.venue||(f.leagueVenue&&f.leagueVenue!==p.venue&&f.venue===f.leagueVenue));
+    var off=/^POSTPONED/.test(f.notes||'');
+    if((p.ko&&p.ko!==f.ko)||newVenue||off||p.ha!==f.ha)plan.update.push({f:f,p:p,venue:newVenue?v:f.venue});else plan.same++;
+  });
+  rest.forEach(function(p){
+    /* the same game on a new date: only when there is no doubt which one it is */
+    var old=C.fixtures.filter(function(x){return !x.played&&same(x,p)&&x.ha===p.ha&&(x.comp||'League')===p.comp&&used.indexOf(x)<0;});
+    var twins=rest.filter(function(q){return key(q)===key(p);}).length;
+    if(old.length===1&&twins===1){
+      used.push(old[0]);
+      var f=old[0],v=f.leagueVenue&&f.venue===f.leagueVenue?venueFor(p):f.venue||venueFor(p);
+      plan.move.push({f:f,p:p,venue:v});
+    }else plan.add.push({p:p,venue:venueFor(p)});
+  });
+  data.postponed.forEach(function(p){
+    var f=C.fixtures.filter(function(x){return !x.played&&x.date===p.date&&same(x,p)&&used.indexOf(x)<0;})[0];
+    if(f&&!/^POSTPONED/.test(f.notes||''))plan.off.push({f:f});
+  });
+  plan.teams=Object.keys(data.teams).map(function(k){return data.teams[k];}).filter(function(t){var x=findTeam(t.name);return !x||(!x.venue&&t.venue);});
+  return plan;
+}
+function applyImport(plan){
+  function set(f,p,venue){
+    f.date=p.date;if(p.ko)f.ko=p.ko;f.ha=p.ha;f.venue=venue;f.leagueVenue=p.venue;
+    if(f.notes)f.notes=f.notes.replace(/^POSTPONED\s*(· )?/,'');
+  }
+  plan.teams.forEach(function(t){addTeam(t.name,t.venue);});
+  plan.update.forEach(function(x){set(x.f,x.p,x.venue);});
+  plan.move.forEach(function(x){set(x.f,x.p,x.venue);delete x.f.avail;});
+  plan.off.forEach(function(x){x.f.notes='POSTPONED'+(x.f.notes?' · '+x.f.notes:'');});
+  plan.add.forEach(function(x){
+    var f=C.fixtures.filter(function(y){return y.date===x.p.date&&!y.opp;})[0];
+    if(!f){f=blankFixture(x.p.date);C.fixtures.push(f);}
+    f.opp=x.p.opp;f.comp=x.p.comp;set(f,x.p,x.venue);
+  });
+  saveClub();
+}
+function importName(){return C.home.ftName||C.home.name||'';}
+function askImportName(text,why){
+  sheet('<h2>Which team is yours?</h2><p>'+esc(why)+'</p><label for="iName">Your team name, as your league writes it</label><input id="iName" maxlength="60" value="'+esc(importName())+'">'+
+    '<div class="row"><button id="iCancel">Cancel</button><button id="iGo" class="green">Find my games</button></div>');
+  onClick('iCancel',closeSheet);
+  onClick('iGo',function(){var n=$('iName').value.trim();if(!n)return;C.home.ftName=n;saveClub();showImport(text);});
+}
+function showImport(text){
+  var name=importName();
+  if(!name){askImportName(text,'Tell me your team name so I can pick your games out of the file.');return;}
+  var data=readFile(text,name);
+  if(!data.found.length&&!data.postponed.length&&!Object.keys(data.teams).length){askImportName(text,'I found nothing for “'+name+'” in that file. Check the name, or choose a different file.');return;}
+  var plan=planImport(data),n=plan.add.length+plan.move.length+plan.update.length+plan.off.length+plan.teams.length;
+  if(!n){sheet('<h2>Nothing new</h2><p>Everything in that file is already here.</p><button id="iClose" class="wide">Close</button>');onClick('iClose',closeSheet);return;}
+  function list(title,items,line){return items.length?'<h3>'+title+' ('+items.length+')</h3>'+items.map(function(x){return '<p>'+line(x)+'</p>';}).join(''):'';}
+  function game(x){return badge(x.p.ha)+' <b>'+esc(shortDate(x.p.date))+'</b> '+esc(x.p.ko)+'<br>'+esc(x.p.opp)+(x.venue?'<br><small>'+esc(x.venue)+'</small>':'');}
+  sheet('<h2>Import this file?</h2>'+
+    list('Moved to a new date',plan.move,function(x){return game(x)+'<br><small>Was '+esc(shortDate(x.f.date))+'. Check who can play and the referee again.</small>';})+
+    list('Postponed',plan.off,function(x){return esc(x.f.opp)+' · '+esc(shortDate(x.f.date));})+
+    list('New games',plan.add,game)+list('Details changed',plan.update,game)+
+    (plan.teams.length?'<p class="note">'+plan.teams.length+' club'+(plan.teams.length>1?'s':'')+' and their grounds will be saved.</p>':'')+
+    (plan.same?'<p class="note">'+plan.same+' already up to date.</p>':'')+
+    (data.past?'<p class="note">'+data.past+' game'+(data.past>1?'s':'')+' already played: not added.</p>':'')+
+    '<div class="row"><button id="iCancel">Cancel</button><button id="iAdd" class="green">Import</button></div>');
+  onClick('iCancel',closeSheet);
+  onClick('iAdd',function(){applyImport(plan);closeSheet();redrawKeep();toast('Fixtures imported');});
+}
+function wireImport(){
+  onClick('fImport',function(){$('fFile').click();});
+  $('fFile').onchange=function(){
+    var file=this.files&&this.files[0];this.value='';if(!file)return;
+    if(file.size>1000000){toast('That file is too big to be a fixtures list.');return;}
+    var r=new FileReader();
+    r.onload=function(){showImport(String(r.result));};
+    r.onerror=function(){toast('Could not read that file.');};
+    r.readAsText(file);
+  };
 }
 function wireSeason(){
   if($('sPick'))$('sPick').onchange=function(){C.season=this.value;saveClub();redrawKeep();};
