@@ -24,7 +24,8 @@ CREATIONS = [
     dict(title="Pulse Shift Tracker", kind="App · Public", tag="", href="https://pulse-shift-tracker.pulse-shift.workers.dev",
          blurb="Link your shift calendar, search for your shifts by name, and see your hours worked and booked at a glance.", more="Open the app →", thumb="/apps/pulse-shift-tracker.jpg", section="apps", new=True),
     dict(title="Lancet's Log", kind="App · Public", tag="", href="https://danlewis1967.github.io/lancets-log/",
-         blurb="A private diary for blood glucose and insulin. Everything stays on your phone and it works offline. Not a medical tool.", more="Open the app →", thumb="/apps/lancets-log.jpg", section="apps", new=True),
+         blurb="A private diary for tracking blood glucose and insulin. No login, accounts, or personal details required. Everything stays securely offline on your device with easy backup and transfer to new devices. Features handy prescription reminders.",
+         more="Open the app →", thumb="/apps/lancets-log.jpg", note="Not a medical device", section="apps", new=True),
     dict(title="Archery Score Card", kind="App · Public", tag="", href=None,
          blurb="Keep score end by end, with the totals worked out for you.", more="Arriving soon", section="apps"),
     dict(title="Label Printer", kind="App · Public", tag="", href=None,
@@ -35,13 +36,14 @@ CREATIONS = [
 def card(c):
     thumb = f'<div class="thumb"><img src="{c["thumb"]}" alt="" width="800" height="600" loading="lazy"></div>' if c.get("thumb") else ""
     more = f'<a class="more" href="{c["href"]}">{c["more"]}</a>' if c["href"] else f'<span class="more" style="color:var(--muted)">{c["more"]}</span>'
+    note = f'<p class="note">⚠ {c["note"]}</p>' if c.get("note") else ""
     cls = "card" if c["href"] else "card soon"
     new = '<span class="tag orange" style="position:absolute;top:-14px;right:16px;transform:rotate(4deg)">New!</span>' if c.get("new") else ""
     return f'''<article class="{cls}">{new}{thumb}
 <span class="tag {c["tag"]}">{c["kind"]}</span>
 <h3>{c["title"]}</h3>
 <p>{c["blurb"]}</p>
-{more}
+{note}{more}
 </article>'''
 
 
