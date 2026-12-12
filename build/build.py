@@ -78,7 +78,7 @@ def page(path, title, body, desc="Apps, slideshows and videos made with AI by Da
 <meta property="og:image" content="{SITE}{image}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="/fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/styles.css?v=2">
 {extra_head}
 </head>
 <body>
@@ -100,7 +100,7 @@ def page(path, title, body, desc="Apps, slideshows and videos made with AI by Da
 </footer>
 </div>
 <div class="toast" role="status" aria-live="polite"></div>
-<script src="/site.js" defer></script>
+<script src="/site.js?v=2" defer></script>
 {scripts}
 </body>
 </html>
@@ -113,6 +113,13 @@ def write(rel, html):
     open(p, "w").write(html)
 
 
+# ---------- "Why PWAs" pop-up on the home page ----------
+WHY = """<dialog id="why-pwa" class="popout" aria-label="Why I distribute my apps as PWAs">
+<button class="btn btn-sm popout-close" type="button" data-close>Close ✕</button>
+<p class="popout-hint">Tip: turn your phone sideways, or swipe across the picture.</p>
+<div class="popout-pic"><img src="/why-pwa.jpg" alt="Why I distribute my apps as PWAs. Easy to use: installs directly to your home screen with zero app store hassle. Multi-device sync: keeps your data updated across phone, tablet and PC. Built-in security: runs safely sandboxed with secure, modern web standards. 100% on your device: all your data stays on your own device, never sent to a cloud." width="1800" height="1012" loading="lazy"></div>
+</dialog>"""
+
 # ---------- Home ----------
 home = f'''
 <section class="hero">
@@ -122,6 +129,7 @@ home = f'''
 <div class="btns">
 <a class="btn btn-primary" href="/slideshows/gaz-the-plumber">Read the new comic</a>
 <a class="btn" href="/apps">Explore the apps</a>
+<a class="btn btn-why" href="/why-pwa.jpg" data-popout="why-pwa" data-wiggle>Why I distribute my apps as PWAs</a>
 </div>
 </div>
 <div class="tiles">
@@ -161,6 +169,7 @@ home = f'''
 <div style="flex:0 1 auto"><a class="btn" href="/about">More about the lab</a></div>
 </section>
 '''
+home += WHY
 write("index.html", page("/index", "Dan's AI Lab", home))
 
 # ---------- Apps ----------

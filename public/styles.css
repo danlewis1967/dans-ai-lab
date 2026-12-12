@@ -118,3 +118,29 @@ p{margin:0}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 .card p.note{flex:none;font-size:13px;font-weight:600;color:var(--muted);margin:-2px 0 0}
+
+/* pop-out picture (opens from links marked data-popout) */
+.popout{border:2px solid var(--ink);border-radius:var(--radius);box-shadow:var(--shadow);background:var(--bg);padding:14px;width:min(1100px,calc(100vw - 24px));max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow:auto;color:var(--ink)}
+.popout::backdrop{background:rgba(28,22,51,.72)}
+.popout-close{display:block;margin:0 0 10px auto}
+.popout-pic{overflow:auto;border-radius:14px;border:2px solid var(--ink);background:var(--white)}
+.popout-pic img{width:100%;height:auto}
+.popout-hint{display:none;font-size:14px;color:var(--muted);margin:0 0 8px}
+@media (max-width:700px){.popout{padding:10px}.popout-hint{display:block}.popout-pic img{width:820px;max-width:none}}
+body:has(dialog[open]){overflow:hidden}
+
+/* the "Why I distribute..." button: 20% bigger, workshop yellow, wiggles until clicked once */
+.btn-why{background:var(--sun);font-size:19.2px;padding:16.8px 26.4px;border-radius:17px;animation:wiggle 3s ease-in-out infinite;transform-origin:50% 60%}
+.btn-why:hover{animation-play-state:paused}
+.btn-why.seen{animation:none}
+@keyframes wiggle{0%,58%,100%{transform:rotate(0)}62%{transform:rotate(-4deg)}66%{transform:rotate(4deg)}70%{transform:rotate(-3.5deg)}74%{transform:rotate(3.5deg)}78%{transform:rotate(-2deg)}82%{transform:rotate(2deg)}86%{transform:rotate(0)}}
+
+/* Pop-out animation: the picture floats up out of its button, grows to full size, and on closing shrinks and floats back down into it.
+   (site.js sets --fx/--fy/--fs = where the button is; the classes below do the moving.) */
+.popout{transition:transform .8s cubic-bezier(.22,.9,.25,1),opacity .5s ease,box-shadow .8s ease;transform-origin:center center}
+.popout::backdrop{transition:opacity .7s ease;opacity:0}
+.popout.is-in::backdrop{opacity:1}
+.popout.from-btn{transform:translate(var(--fx,0),var(--fy,0)) scale(var(--fs,.2));opacity:0}
+.popout.is-closing{transition:transform .65s cubic-bezier(.45,0,.3,1),opacity .45s ease .2s,box-shadow .4s ease}
+.popout.is-closing::backdrop{transition:opacity .45s ease}
+@media (prefers-reduced-motion:reduce){.popout,.popout::backdrop{transition:none!important}}
