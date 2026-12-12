@@ -23,6 +23,8 @@ CREATIONS = [
          thumb="/slideshows/gaz-the-plumber/cover-kenny.jpg", section="slideshows", new=True),
     dict(title="Pulse Shift Tracker", kind="App · Public", tag="", href="https://pulse-shift-tracker.pulse-shift.workers.dev",
          blurb="Link your shift calendar, search for your shifts by name, and see your hours worked and booked at a glance.", more="Open the app →", thumb="/apps/pulse-shift-tracker.jpg", section="apps", new=True),
+    dict(title="Lancet's Log", kind="App · Public", tag="", href="https://danlewis1967.github.io/lancets-log/",
+         blurb="A private diary for blood glucose and insulin. Everything stays on your phone and it works offline. Not a medical tool.", more="Open the app →", thumb="/apps/lancets-log.jpg", section="apps", new=True),
     dict(title="Archery Score Card", kind="App · Public", tag="", href=None,
          blurb="Keep score end by end, with the totals worked out for you.", more="Arriving soon", section="apps"),
     dict(title="Label Printer", kind="App · Public", tag="", href=None,
