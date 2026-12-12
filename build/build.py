@@ -26,10 +26,11 @@ CREATIONS = [
     dict(title="Lancet's Log", kind="App · Public", tag="", href="https://danlewis1967.github.io/lancets-log/",
          blurb="A private diary for tracking blood glucose and insulin. No login, accounts, or personal details required. Everything stays securely offline on your device with easy backup and transfer to new devices. Features handy prescription reminders.",
          more="Open the app →", thumb="/apps/lancets-log.jpg", note="Not a medical device", section="apps", new=True),
+    dict(title="Address Printer", kind="App · Invite only", tag="", href="https://danlewis1967.github.io/address-printer/",
+         blurb="Print neat UK address labels straight from your phone. Avery label sheets, envelopes or a whole page, with a live preview. Your address book syncs between your devices, and works offline too. Prints with AirPrint, no extra apps needed.",
+         more="Open the app →", thumb="/apps/address-printer.jpg", section="apps", new=True),
     dict(title="Archery Score Card", kind="App · Public", tag="", href=None,
          blurb="Keep score end by end, with the totals worked out for you.", more="Arriving soon", section="apps"),
-    dict(title="Label Printer", kind="App · Public", tag="", href=None,
-         blurb="Type a UK address and print a neat label in seconds.", more="Arriving soon", section="apps"),
 ]
 
 
