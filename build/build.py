@@ -13,7 +13,7 @@ ICON = {
     "spark": '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>',
 }
 
-NAV = [("/", "Home"), ("/apps", "Apps"), ("/slideshows", "Slideshows"), ("/videos", "Videos"),
+NAV = [("/", "Home"), ("/apps", "Apps"), ("/slideshows", "Slideshows"), ("/gallery", "Gallery"), ("/videos", "Videos"),
        ("/forum", "Forum"), ("/about", "About")]
 
 # ---------- the catalogue: add new creations here ----------
@@ -21,6 +21,9 @@ CREATIONS = [
     dict(title="Gaz the Plumber and Kenny the Apprentice", kind="Comic · Public", tag="orange", href="/slideshows/gaz-the-plumber",
          blurb="A twelve-page British comedy comic about a plumber and his sneezing apprentice. Turn the pages yourself.", more="Read the comic →",
          thumb="/slideshows/gaz-the-plumber/cover-kenny.jpg", section="slideshows", new=True),
+    dict(title="Picture Gallery", kind="Pictures · Public", tag="", href="/gallery",
+         blurb="Pictures made with AI. Tap one to see it full size.", more="Look around →",
+         thumb="/gallery/bluebell-dog-small.jpg", section="gallery", new=True),
     dict(title="Pulse Shift Tracker", kind="App · Public", tag="", href="https://pulse-shift-tracker.pulse-shift.workers.dev",
          blurb="Link your shift calendar, search for your shifts by name, and see your hours worked and booked at a glance.", more="Open the app →", thumb="/apps/pulse-shift-tracker.jpg", section="apps", new=True),
     dict(title="Lancet's Log", kind="App · Public", tag="", href="https://danlewis1967.github.io/lancets-log/",
@@ -177,6 +180,21 @@ write("slideshows.html", page("/slideshows", "Slideshows", f'''
 
 # ---------- Comic ----------
 # public/slideshows/gaz-the-plumber.html is Dan's finished comic file (not generated); only small fixes he asks for.
+
+# ---------- Gallery ----------
+PICTURES = [  # (file name in public/gallery, title, width, height)
+    ("bluebell-dog", "Among the bluebells", 1195, 896),
+    ("pup-in-disguise", "Pup in disguise", 896, 1195),
+    ("bluebell-pup", "Bluebell pup", 1195, 896),
+    ("million-billion-trillion", "A million, a billion, a trillion", 1408, 768),
+]
+shots = "".join(f'''<article class="card"><a href="/gallery/{f}.webp"><img src="/gallery/{f}-small.jpg" alt="{t}" width="{w}" height="{h}" loading="lazy" style="display:block;width:100%;height:auto;border-radius:12px"></a>
+<h3>{t}</h3></article>''' for f, t, w, h in PICTURES)
+write("gallery.html", page("/gallery", "Gallery", f'''
+<section class="page-hero"><p class="kicker">Gallery</p><h1>Pictures made with AI.</h1>
+<p class="lead">Tap a picture to see it full size.</p></section>
+<section class="section"><div class="grid" style="align-items:start">{shots}</div></section>
+''', desc="AI pictures made by Dan."))
 
 # ---------- Videos ----------
 write("videos.html", page("/videos", "Videos", '''
