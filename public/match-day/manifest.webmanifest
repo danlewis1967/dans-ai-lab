@@ -1,0 +1,2 @@
+{"name":"Match Day","short_name":"Match Day","start_url":"/match-day","scope":"/match-day","display":"standalone","background_color":"#10233f","theme_color":"#10233f",
+"icons":[{"src":"/match-day/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"/match-day/icon-512.png","sizes":"512x512","type":"image/png"}]}

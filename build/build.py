@@ -32,6 +32,9 @@ CREATIONS = [
     dict(title="Address Printer", kind="App · Invite only", tag="", href="https://danlewis1967.github.io/address-printer/",
          blurb="Print neat UK address labels straight from your phone. Avery label sheets, envelopes or a whole page, with a live preview. Your address book syncs between your devices, and works offline too. Prints with AirPrint, no extra apps needed.",
          more="Open the app →", thumb="/apps/address-printer.jpg", section="apps", new=True),
+    dict(title="Match Day", kind="App · Invite only · Beta", tag="", href="/match-day",
+         blurb="For grassroots football coaches. Pick your team, run the match clock, record goals and substitutions, and see every player's minutes at full time. Starts empty, works with no signal, and everything you type stays on your own device.",
+         more="Open Beta 1.0 →", thumb="/apps/match-day.jpg", section="apps", new=True),
     dict(title="Archery Score Card", kind="App · Public", tag="", href=None,
          blurb="Keep score end by end, with the totals worked out for you.", more="Arriving soon", section="apps"),
 ]
