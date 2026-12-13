@@ -356,6 +356,7 @@ function loadClub(){
 }
 function saveClub(){
   try{localStorage.setItem(CLUBKEY,JSON.stringify(C));}catch(e){canSave=false;$('nosave').hidden=false;}
+  syncSoon();
 }
 function byId(list,id){return list.filter(function(x){return x.id===id;})[0];}
 function byDate(a,b){return (a.date+(a.ko||'')).localeCompare(b.date+(b.ko||''));}
@@ -472,7 +473,7 @@ function badge(ha){return ha?'<span class="badge '+ha+'">'+(ha==='H'?'HOME':'AWA
 function upcoming(){return C.fixtures.filter(function(f){return !f.played&&f.date>=today();}).sort(byDate);}
 function fixturesHTML(){
   var up=upcoming(),old=C.fixtures.filter(function(f){return !f.played&&f.date<today();}).sort(byDate);
-  return '<button id="fAdd" class="blue big wide">+ Add fixture</button><button id="fImport" class="wide">📂 Import file</button><input id="fFile" type="file" accept=".csv,.txt,text/csv,text/plain,text/comma-separated-values,application/vnd.ms-excel" hidden><button id="fSeason" class="wide">📅 Season, match days and paste fixtures</button>'+
+  return '<button id="fAdd" class="blue big wide">+ Add fixture</button><button id="fImport" class="wide">📂 Import file</button><input id="fFile" type="file" accept=".csv,.txt,text/csv,text/plain,text/comma-separated-values,application/vnd.ms-excel" hidden><button id="fSeason" class="wide">📅 Season, match days and paste fixtures</button><button id="fShareAll" class="wide">📤 Share all fixtures</button>'+
     '<p class="note">'+up.length+' coming up · '+up.filter(function(f){return f.ha==='H';}).length+' home, '+up.filter(function(f){return f.ha==='A';}).length+' away</p>'+
     up.map(fixtureCard).join('')+(old.length?'<h3>Date passed, no result recorded</h3>'+old.map(fixtureCard).join(''):'');
 }
@@ -521,13 +522,6 @@ function awayOn(q,date){return !!(q.from&&q.to&&date>=q.from&&date<=q.to);}
 /* 'yes', 'maybe', 'no' or '' (no reply) */
 function avail(f,q){if(f&&awayOn(q,f.date))return 'no';return (f&&f.avail&&f.avail[q.id])||'';}
 function num(q){return q&&q.num?'#'+q.num+' ':'';}
-function copyText(text,title){
-  function fallback(){
-    sheet('<h2>'+esc(title||'Copy this')+'</h2><p class="note">Press and hold in the box, then Select all and Copy.</p><textarea id="ta" readonly></textarea><button id="taDone" class="wide green">Done</button>');
-    $('ta').value=text;$('ta').select();onClick('taDone',closeSheet);
-  }
-  try{navigator.clipboard.writeText(text).then(function(){toast('Copied');},fallback);}catch(e){fallback();}
-}
 function redrawKeep(){var y=getY();render(true);setY(y);}
 
 /* ---------- availability ---------- */
@@ -548,7 +542,7 @@ function availSheet(id){
       return '<div class="av"><span><b>'+(q.gk?'🧤 ':'')+esc(q.name)+'</b>'+(awayOn(q,f.date)?'<small>away</small>':'')+'</span>'+
         [['yes','✓','green'],['maybe','?','amber'],['no','✗','red']].map(function(o){return '<button data-q="'+q.id+'" data-a="'+o[0]+'" class="'+(a===o[0]?o[2]:'')+'" aria-label="'+o[0]+'">'+o[1]+'</button>';}).join('')+'</div>';
     }).join('')+
-    '<div class="row"><button id="avMsg" class="blue">Copy message</button><button id="avDone" class="green">Done</button></div>');
+    '<div class="row"><button id="avMsg" class="blue">Share with parents</button><button id="avDone" class="green">Done</button></div>');
   $('sheet').scrollTop=keep;openedAt=0;
   each('.av button',function(b){b.onclick=function(){
     f.avail=f.avail||{};var q=b.dataset.q;
@@ -771,7 +765,7 @@ function wireMoney(){
   });
   each('.ch',function(b){b.onclick=function(){
     var c=byId(C.charges,b.dataset.id);
-    ticks(esc(c.title)+' · £'+c.amount.toFixed(2),c.paid,'paid','<button id="kMsg" class="wide">Copy a reminder for parents</button>',function(){
+    ticks(esc(c.title)+' · £'+c.amount.toFixed(2),c.paid,'paid','<button id="kMsg" class="wide">Send a reminder to parents</button>',function(){
       onClick('kMsg',function(){copyText(teamName()+': a friendly reminder that '+c.title+' (£'+c.amount.toFixed(2)+')'+(c.due?' is due by '+shortDate(c.due):' is due')+'. Thank you, and ignore this if you have paid.','Reminder');});
       onClick('kDel',function(){confirmSheet('Delete this charge?',c.title,'Delete',function(){C.charges=C.charges.filter(function(x){return x!==c;});saveClub();render(true);});});
     });
@@ -823,10 +817,10 @@ function backupText(){return JSON.stringify({app:'matchday',club:C,match:S});}
 function restore(text){
   var d;try{d=JSON.parse(text);}catch(e){return false;}
   if(!d||(d.app!=='matchday'&&d.app!=='pirates-matchday')||!d.club||!d.match||!Array.isArray(d.club.squad)||!Array.isArray(d.match.players))return false;
-  C=d.club;S=d.match;ensureClub();saveClub();save();return true;
+  C=d.club;S=d.match;ensureClub();if(sync.state){sync.state.base=null;syncKeep();}saveClub();save();return true;
 }
 function wireBackup(){
-  onClick('bCopy',function(){copyText(backupText(),'Your backup');});
+  onClick('bCopy',function(){copyOnly(backupText(),'Your backup');});
   onClick('bGo',function(){
     var t=$('bText').value;
     confirmSheet('Replace everything?','What is on this device now will be overwritten.','Restore',function(){toast(restore(t)?'Backup restored':'That does not look like a backup from this app.');render(true);});
@@ -944,7 +938,7 @@ function wireSetup(){
   };
   $('wipe').onclick=function(){
     confirmSheet('Delete everything?','Removes the squad, referees, fixtures, records and match data from this device. This cannot be undone.','Delete all',function(){
-      C=emptyClub();saveClub();S=freshState();draft=null;save();render(true);scrollTop_();
+      syncOff();C=emptyClub();saveClub();S=freshState();draft=null;save();render(true);scrollTop_();
     });
   };
   countStarters();
@@ -1060,7 +1054,7 @@ function reportHTML(){
     '</table><p class="note">★ started. Match length '+mmss(d.total)+'. All players added together: '+mmss(d.sum)+'.</p>'+
     '<p class="note">Times are kept in whole seconds. “Minutes” rounds to the nearest minute (30 seconds or more rounds up), so rounded figures may not add up exactly.</p></section>'+
     '<section class="card"><h2>Awards and extras</h2>'+(S.phase==='ft'?sel('potm','⭐ Player of the Match',S.potm)+sel('gkm','🧤 Goalkeeper of the Match',S.gkm):'<p class="note">Choose awards after full time.</p>')+extra+'</section>'+
-    (young()?'<p class="note">Under 11s and younger: the copied report has minutes only. The score and scorers stay on this device.</p>':'')+'<button id="copy" class="blue big wide">Copy report</button>';
+    (young()?'<p class="note">Under 11s and younger: the copied report has minutes only. The score and scorers stay on this device.</p>':'')+'<button id="copy" class="blue big wide">Share report</button>';
 }
 function wireReport(){
   $('copy').onclick=function(){copyText(reportText(),'Copy the report');};
@@ -1100,7 +1094,7 @@ function fixtureCard(f){
   return '<section class="card"><p>'+badge(f.ha)+' <b>'+esc(shortDate(f.date))+(f.ko?' · '+esc(f.ko):' · kick-off TBC')+'</b></p><h2 style="margin:4px 0 0">'+esc(f.opp||'Opponent to be confirmed')+'</h2>'+
     '<p class="note">'+esc(f.comp||'League')+(f.venue?' · '+esc(f.venue):'')+(f.notes?'<br>📝 '+esc(f.notes):'')+'</p>'+
     (f.ha==='A'&&f.venue?mapLinks(f.venue):'')+(refContact(f.refId)||'<p class="note">🟨 No referee yet</p>')+
-    '<button class="wide fAvail" data-id="'+f.id+'">👥 '+availText(f)+'</button>'+
+    '<button class="wide fAvail" data-id="'+f.id+'">👥 '+availText(f)+'</button><button class="wide fShare" data-id="'+f.id+'">📤 Share by WhatsApp or email</button>'+
     '<a class="btn" style="margin-top:8px" target="_blank" rel="noopener" href="'+calendarLink(f)+'">📅 Add to Google Calendar</a>'+
     '<div class="row"><button class="green fUse" data-id="'+f.id+'">Use for match</button><button class="fEdit" data-id="'+f.id+'">Edit</button></div></section>';
 }
@@ -1111,6 +1105,8 @@ function wireFixtures(){
   each('.fUse',function(b){b.onclick=function(){useFixture(b.dataset.id);};});
   each('.fEdit',function(b){b.onclick=function(){editFixture(b.dataset.id);};});
   each('.fAvail',function(b){b.onclick=function(){availSheet(b.dataset.id);};});
+  each('.fShare',function(b){b.onclick=function(){copyText(fixtureText(byId(C.fixtures,b.dataset.id)),'Fixture');};});
+  onClick('fShareAll',function(){var l=upcoming();if(!l.length){toast('No fixtures coming up yet.');return;}copyText(l.map(fixtureText).join('\n\n'),'Fixtures');});
 }
 function editFixture(id,keep){
   var f=keep||byId(C.fixtures,id)||{date:'',ko:'10:00',opp:'',ha:'',venue:'',refId:''};
@@ -1201,7 +1197,8 @@ function editPlayer(id){
 /* ---------- "More" menu ---------- */
 var more='club';
 function clubHTML(){
-  var menu='<div class="menu">'+[['club','Club'],['season','Season'],['training','Training'],['money','Subs £'],['cup','Tournament'],['backup','Backup']].map(function(o){return '<button data-m="'+o[0]+'" class="'+(more===o[0]?'navy':'')+'">'+o[1]+'</button>';}).join('')+'</div>';
+  var menu='<div class="menu">'+[['club','Club'],['season','Season'],['training','Training'],['money','Subs £'],['cup','Tournament'],['backup','Backup'],['account','Sign in & sync']].map(function(o){return '<button data-m="'+o[0]+'" class="'+(more===o[0]?'navy':'')+'">'+o[1]+'</button>';}).join('')+'</div>';
+  if(more==='account')return menu+accountHTML();
   if(more==='season')return menu+seasonHTML();
   if(more==='training')return menu+trainingHTML();
   if(more==='money')return menu+moneyHTML();
@@ -1216,11 +1213,12 @@ function clubHTML(){
       return '<button class="line rf" data-id="'+r.id+'"><span>'+esc(r.name)+' <small>'+esc(r.phone)+'</small></span><b>Edit</b></button>';}).join('')+
     '<button id="rfAdd" class="blue wide">+ Add referee</button></section>'+
     '<section class="card"><h2>Match day reminder</h2><label for="remind">Nudge me if I have made no changes for</label><select id="remind">'+[0,5,8,10,12].map(function(n){return '<option value="'+n+'"'+(C.remind===n?' selected':'')+'>'+(n?n+' minutes':'Never')+'</option>';}).join('')+'</select></section>'+
-    '<section class="card"><h2>About · Beta 1.2</h2><p><b>Put it on your phone</b><br>iPhone: open this page in Safari, tap Share, then Add to Home Screen.<br>Android: open in Chrome, tap the ⋮ menu, then Install app.</p>'+
-    '<p class="note">Everything you type stays on this device. Nothing is sent to us. Use More → Backup now and then.</p></section>';
+    '<section class="card"><h2>About · Beta 1.3</h2><p><b>Put it on your phone</b><br>iPhone: open this page in Safari, tap Share, then Add to Home Screen.<br>Android: open in Chrome, tap the ⋮ menu, then Install app.</p>'+
+    '<p class="note">Players and match records stay on this device. If you sign in, your club, fixtures and referees are also stored online so your devices match. Use More → Backup now and then.</p></section>';
 }
 function wireClub(){
   each('.menu button',function(b){b.onclick=function(){more=b.dataset.m;render(true);};});
+  if(more==='account')return wireAccount();
   if(more==='season')return wireSeason();
   if(more==='training')return wireTraining();
   if(more==='money')return wireMoney();
@@ -1553,6 +1551,7 @@ function device(){
 }
 addEventListener('resize',device);device();
 render(true);
+syncNow();
 if(running())keepAwake();
 setInterval(tick,250);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('/match-day-sw.js',{scope:'/match-day'}).catch(function(){});

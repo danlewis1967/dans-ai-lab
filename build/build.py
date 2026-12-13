@@ -33,8 +33,8 @@ CREATIONS = [
          blurb="Print neat UK address labels straight from your phone. Avery label sheets, envelopes or a whole page, with a live preview. Your address book syncs between your devices, and works offline too. Prints with AirPrint, no extra apps needed.",
          more="Open the app →", thumb="/apps/address-printer.jpg", section="apps", new=True),
     dict(title="Match Day", kind="App · Invite only · Beta", tag="", href="/match-day",
-         blurb="For grassroots football coaches. Pick your team, run the match clock, record goals and substitutions, and see every player's minutes at full time. Starts empty, works with no signal, and everything you type stays on your own device.",
-         more="Open Beta 1.1 →", thumb="/apps/match-day.jpg", section="apps", new=True),
+         blurb="For grassroots football coaches. Pick your team, run the match clock, record goals and substitutions, and see every player's minutes at full time. Starts empty, works with no signal, sign in to keep fixtures the same on all your devices, and players' details stay on your own device.",
+         more="Open Beta 1.3 →", thumb="/apps/match-day.jpg", section="apps", new=True),
     dict(title="Archery Score Card", kind="App · Public", tag="", href=None,
          blurb="Keep score end by end, with the totals worked out for you.", more="Arriving soon", section="apps"),
 ]
@@ -255,6 +255,8 @@ write("privacy.html", page("/privacy", "Privacy", '''
 <p>This site doesn't use advertising, doesn't sell anything and doesn't set tracking cookies.</p>
 <p>Fonts and pictures are served from this site itself, so visiting doesn't tell anyone else about you.</p>
 <p>Personal details about family and friends are never put on the public side of the site without their permission.</p>
+<h2>Match Day app</h2>
+<p>Players, availability, match records, training and subs stay on your own device. If you sign in to sync, your email address, a scrambled form of your password, your club, seasons, fixtures, opponent clubs and referees' contact details are stored online (with Cloudflare) so your devices match. Only add a referee's details if they're happy for you to keep them. You can delete your account in the app, under More, then Sign in and sync, or ask Dan to do it.</p>
 <p>When the members area and forum open, this page will explain exactly what they store and how to ask for anything to be removed.</p>
 </section>
 '''))
