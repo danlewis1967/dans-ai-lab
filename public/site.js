@@ -74,4 +74,56 @@
     });
   }
 
+  // Cards: text that does not fit gets a "…more" button. Clicking it floats the card up and opens it to show
+  // everything; clicking again, clicking elsewhere or pressing Esc closes it and floats it back down.
+  var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var openCard = null;
+  function markOverflow() {
+    document.querySelectorAll('.card.fx').forEach(function (card) {
+      if (card.classList.contains('is-open')) return;
+      var b = card.querySelector('.blurb'), btn = card.querySelector('.morebtn');
+      if (b && btn) btn.hidden = !(b.scrollHeight > b.clientHeight + 1);
+    });
+  }
+  function openIt(card) {
+    if (openCard && openCard !== card) closeIt(openCard);
+    var slot = card.parentElement, btn = card.querySelector('.morebtn');
+    slot.style.height = slot.offsetHeight + 'px';            // hold the card's place so nothing else moves
+    var h0 = card.offsetHeight;
+    card.classList.add('is-open');
+    card.style.height = 'auto';
+    var h1 = card.offsetHeight;                              // height with all the text showing
+    card.style.height = h0 + 'px';
+    void card.offsetHeight;
+    card.classList.add('lifted');                            // float up...
+    card.style.height = h1 + 'px';                           // ...and expand
+    card._h0 = h0; openCard = card;
+    btn.textContent = 'Show less'; btn.setAttribute('aria-expanded', 'true');
+    setTimeout(function () { if (openCard === card && card.getBoundingClientRect().bottom > innerHeight) card.scrollIntoView({ block: 'end', behavior: still ? 'auto' : 'smooth' }); }, still ? 0 : 480);
+  }
+  function closeIt(card) {
+    var slot = card.parentElement, btn = card.querySelector('.morebtn');
+    if (openCard === card) openCard = null;
+    btn.setAttribute('aria-expanded', 'false');
+    card.style.height = card._h0 + 'px';                     // shrink back...
+    var done = function () {
+      card.classList.remove('is-open', 'lifted'); card.style.height = ''; slot.style.height = '';
+      btn.textContent = '…more'; markOverflow();
+    };
+    if (still) { done(); return; }
+    setTimeout(function () { card.classList.remove('lifted'); }, 440);   // ...then float back down
+    setTimeout(done, 760);
+  }
+  document.querySelectorAll('.card.fx .morebtn').forEach(function (btn) {
+    btn.addEventListener('click', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      var card = btn.closest('.card');
+      if (card.classList.contains('is-open') && openCard === card) closeIt(card); else if (!card.classList.contains('is-open')) openIt(card);
+    });
+  });
+  document.addEventListener('click', function (e) { if (openCard && !openCard.contains(e.target)) closeIt(openCard); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && openCard) closeIt(openCard); });
+  markOverflow();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(markOverflow);
+  var rz; addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(markOverflow, 150); });
 })();

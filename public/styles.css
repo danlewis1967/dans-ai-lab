@@ -117,7 +117,6 @@ p{margin:0}
 .toast.show{opacity:1}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
-.card p.note{flex:none;font-size:13px;font-weight:600;color:var(--muted);margin:-2px 0 0}
 
 /* pop-out picture (opens from links marked data-popout) */
 .popout{border:2px solid var(--ink);border-radius:var(--radius);box-shadow:var(--shadow);background:var(--bg);padding:14px;width:min(1100px,calc(100vw - 24px));max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow:auto;color:var(--ink)}
@@ -144,3 +143,47 @@ body:has(dialog[open]){overflow:hidden}
 .popout.is-closing{transition:transform .65s cubic-bezier(.45,0,.3,1),opacity .45s ease .2s,box-shadow .4s ease}
 .popout.is-closing::backdrop{transition:opacity .45s ease}
 @media (prefers-reduced-motion:reduce){.popout,.popout::backdrop{transition:none!important}}
+
+/* ---- Fixed-size cards (class "fx", made by card() in build.py) ----
+   Every card has the same fixed layout: picture, tag, title (3 lines), text area (4 lines), link.
+   Long text is cut short; a "…more" button floats the card up and opens it. */
+.slot{position:relative;display:flex;min-width:0}
+.slot>.card{flex:1;min-width:0}
+.card.fx{padding:0;gap:0}
+.fx>.inner{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;padding:22px;border-radius:calc(var(--radius) - 2px);overflow:hidden}
+.slot{container-type:inline-size}
+.fx h3{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;-webkit-line-clamp:3}
+.fx .text{flex:none}
+.fx .bw{position:relative}
+.fx .blurb{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;flex:none;-webkit-line-clamp:4}
+.fx.has-note .blurb{-webkit-line-clamp:3}
+.fx p.note{flex:none;font-size:13px;line-height:calc(15px * 1.55);font-weight:600;color:var(--muted);margin:0}
+/* Picture cards: fixed height. The title and text areas hold a set number of lines for the card's width
+   (the same heights the picture cards had before), so every picture card is the same size whatever it says. */
+.fx.has-thumb h3{min-height:calc(3 * 24px * 1.05);-webkit-line-clamp:3}
+.fx.has-thumb .text{height:calc(5 * 15px * 1.55)}
+.fx.has-thumb .blurb{-webkit-line-clamp:5}
+.fx.has-thumb.has-note .blurb{-webkit-line-clamp:4}
+@container (min-width:286px){
+ .fx.has-thumb .text{height:calc(4 * 15px * 1.55)}
+ .fx.has-thumb .blurb{-webkit-line-clamp:4}
+ .fx.has-thumb.has-note .blurb{-webkit-line-clamp:3}
+}
+@container (min-width:330px){
+ .fx.has-thumb h3{min-height:calc(2 * 24px * 1.05);-webkit-line-clamp:2}
+ .fx.has-thumb .text{height:calc(3 * 15px * 1.55)}
+ .fx.has-thumb .blurb{-webkit-line-clamp:3}
+ .fx.has-thumb.has-note .blurb{-webkit-line-clamp:2}
+}
+.fx .more{margin-top:auto}
+.morebtn{position:absolute;right:0;bottom:0;z-index:3;border:0;padding:0 0 0 28px;background:linear-gradient(to right,rgba(255,255,255,0),var(--white) 42%);color:var(--ink);font:inherit;font-size:15px;font-weight:700;line-height:1.55;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.morebtn[hidden]{display:none}
+/* floating + expanded state */
+.card.fx.is-open{position:absolute;top:0;left:0;right:0;z-index:30}
+.card.fx.is-open .blurb{display:block;-webkit-line-clamp:unset}
+.card.fx.is-open .text{height:auto}
+.card.fx.is-open .morebtn{position:static;display:block;margin-top:6px;padding:0;background:none}
+.card.fx.is-open,.card.fx.is-open:has(.more):hover{transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s ease,height .45s cubic-bezier(.2,.8,.2,1)}
+.card.fx.is-open.lifted,.card.fx.is-open.lifted:has(.more):hover{transform:translate(-3px,-10px);box-shadow:9px 16px 0 var(--ink)}
+.card.fx.is-open.lifted .blurb{margin-bottom:0}
+
