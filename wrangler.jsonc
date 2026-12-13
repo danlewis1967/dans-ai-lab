@@ -1,0 +1,11 @@
+// Settings for publishing the Lab as a Cloudflare Worker with static assets
+{
+  "name": "dans-ai-lab",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public",
+    "html_handling": "drop-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  "routes": [{ "pattern": "dansailab.org", "custom_domain": true }]
+}
