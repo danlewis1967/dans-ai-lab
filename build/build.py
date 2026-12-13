@@ -36,7 +36,7 @@ CREATIONS = [
          blurb="For grassroots football coaches. Pick your team, run the match clock, record goals and substitutions, and see every player's minutes at full time. Starts empty, works with no signal, sign in to keep fixtures the same on all your devices, and players' details stay on your own device.",
          more="Open Beta 1.3 →", thumb="/apps/match-day.jpg", section="apps", new=True),
     dict(title="Archery Score Card", kind="App · Public", tag="", href="https://claude.ai/artifact/1o2LViviRfamXqmpjSst8N",
-         blurb="Score a field archery round target by target on your phone, with totals worked out for you.", more="Open the app →", section="apps", new=True),
+         blurb="Score a field archery round target by target on your phone, with totals worked out for you.", more="Open the app →", thumb="/apps/archery-score-card.jpg", section="apps", new=True),
 ]
 
 
