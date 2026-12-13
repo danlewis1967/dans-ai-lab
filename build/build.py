@@ -27,7 +27,7 @@ CREATIONS = [
     dict(title="Pulse Shift Tracker", kind="App · Public", tag="", href="https://pulse-shift-tracker.pulse-shift.workers.dev",
          blurb="Link your shift calendar, search for your shifts by name, and see your hours worked and booked at a glance.", more="Open the app →", thumb="/apps/pulse-shift-tracker.jpg", section="apps", new=True),
     dict(title="Lancet's Log", kind="App · Public", tag="", href="https://lancet.dansailab.org/",
-         blurb="A private diary for tracking blood glucose and insulin. No login, accounts, or personal details required. Everything stays securely offline on your device with easy backup and transfer to new devices. Features handy prescription reminders.",
+         blurb="A private diary for glucose and insulin. No login needed, and it works offline.",
          more="Open the app →", thumb="/apps/lancets-log.jpg", note="Not a medical device", section="apps", new=True),
     dict(title="Address Printer", kind="App · Public", tag="", href="https://print.dansailab.org/",
          blurb="Print neat UK address labels straight from your phone. Avery label sheets, envelopes or a whole page, with a live preview. Free to use, and works offline. An optional free account keeps your address book the same on all your devices. Prints with AirPrint, no extra apps needed.",
@@ -44,14 +44,20 @@ def card(c):
     thumb = f'<div class="thumb"><img src="{c["thumb"]}" alt="" width="800" height="600" loading="lazy"></div>' if c.get("thumb") else ""
     more = f'<a class="more" href="{c["href"]}">{c["more"]}</a>' if c["href"] else f'<span class="more" style="color:var(--muted)">{c["more"]}</span>'
     note = f'<p class="note">⚠ {c["note"]}</p>' if c.get("note") else ""
-    cls = "card" if c["href"] else "card soon"
+    cls = "card fx" if c["href"] else "card fx soon"
+    if c.get("thumb"):
+        cls += " has-thumb"         # picture cards get the fixed size; small text-only cards stay compact
+    if c.get("note"):
+        cls += " has-note"          # the note takes one line of the fixed text area, so the blurb gets one line less
     new = '<span class="tag orange" style="position:absolute;top:-14px;right:16px;transform:rotate(4deg)">New!</span>' if c.get("new") else ""
-    return f'''<article class="{cls}">{new}{thumb}
+    # Every card is the same fixed size. A blurb too long for its space is cut short and gets a "…more" button
+    # (see site.js), which floats the card up and opens it to show all the text.
+    return f'''<div class="slot"><article class="{cls}">{new}<div class="inner">{thumb}
 <span class="tag {c["tag"]}">{c["kind"]}</span>
 <h3>{c["title"]}</h3>
-<p>{c["blurb"]}</p>
-{note}{more}
-</article>'''
+<div class="text"><div class="bw"><p class="blurb">{c["blurb"]}</p><button type="button" class="morebtn" hidden aria-expanded="false">…more</button></div>{note}</div>
+{more}
+</div></article></div>'''
 
 
 def page(path, title, body, desc="Apps, slideshows and videos made with AI by Dan. Shared with family and friends.",
@@ -81,7 +87,7 @@ def page(path, title, body, desc="Apps, slideshows and videos made with AI by Da
 <meta property="og:image" content="{SITE}{image}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="/fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/styles.css?v=2">
+<link rel="stylesheet" href="/styles.css?v=3">
 {extra_head}
 </head>
 <body>
@@ -103,7 +109,7 @@ def page(path, title, body, desc="Apps, slideshows and videos made with AI by Da
 </footer>
 </div>
 <div class="toast" role="status" aria-live="polite"></div>
-<script src="/site.js?v=2" defer></script>
+<script src="/site.js?v=3" defer></script>
 {scripts}
 </body>
 </html>
