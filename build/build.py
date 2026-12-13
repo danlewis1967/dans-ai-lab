@@ -24,7 +24,7 @@ CREATIONS = [
     dict(title="Picture Gallery", kind="Pictures · Public", tag="", href="/gallery",
          blurb="Pictures made with AI. Tap one to see it full size.", more="Look around →",
          thumb="/gallery/bluebell-dog-small.jpg", section="gallery", new=True),
-    dict(title="Pulse Shift Tracker", kind="App · Public", tag="", href="https://pulse-shift-tracker.pulse-shift.workers.dev",
+    dict(title="Pulse Shift Tracker", kind="App · Public", tag="", href="https://pulse.dansailab.org",
          blurb="Link your shift calendar, search for your shifts by name, and see your hours worked and booked at a glance.", more="Open the app →", thumb="/apps/pulse-shift-tracker.jpg", section="apps", new=True),
     dict(title="Lancet's Log", kind="App · Public", tag="", href="https://lancet.dansailab.org/",
          blurb="A private diary for glucose and insulin. No login needed, and it works offline.",
