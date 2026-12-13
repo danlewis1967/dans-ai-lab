@@ -2,7 +2,7 @@
 import os, sys, json
 sys.path.insert(0, os.path.dirname(__file__))
 
-SITE = "https://dans-ai-lab.pages.dev"
+SITE = "https://dansailab.org"
 OUT = os.path.join(os.path.dirname(__file__), "..", "public")
 
 ICON = {
