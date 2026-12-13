@@ -95,7 +95,7 @@ td,th{border:1px solid #999;padding:7px 5px;text-align:center}
 <footer style="padding-top:12px"></footer>
 </div>
 <script>
-const VERSION="v4.0 “Ashcombe”", VDATE="13 December 2026";
+const VERSION="v4.1 “Ashcombe”", VDATE="13 December 2026";
 window.getY=()=>window.scrollY;
 window.setY=y=>window.scrollTo(0,y);
 
@@ -121,7 +121,9 @@ const LABEL={I:"Inner kill",K:"Kill",W:"Wound",M:"Miss"};
 const SITE="https://www.ashcombevalleyarchers.club/";
 const AVA_COURSE="Running Fox / Running Hare\nMountain Lion / Turkey\nDigging Fox / Rabbit\nJumping Fox / Pheasant\nWolf / Mufflon\nGrizzly Bear / Deer\n- / Deer\nLynx / Piglet\nOcelot / Otter\nBrown Bear / Big Horn Sheep\nJackal / -\nAlligator / -\nBadger leaving set / Badger\n- / Grazing Deer\nWarthog / Kodiak with Trout\nWarthog / Piglet\nJackal / Deer\nWolf / Deer\nWolverine / Badger\nLion / Big Horn Ram";
 const AVA_LINKS=[["Club website",""],["Our shooting grounds","our-course-2/"],["Find us","find-us/"],["Club rules","ava-club-rules/"],["Questions and fees","faqs/"],["Style handicaps (PDF)","wp-content/uploads/2026/05/Style-Handicap.pdf"],["Members' handicaps, June 2026 (PDF)","wp-content/uploads/2026/06/Current-Handicap-for-June.pdf"],["Club Challenge results, May 2026 (PDF)","wp-content/uploads/2026/06/AVA-Challenge-May-2026.pdf"]];
-const seed=()=>({def:"ava",list:[{id:"ava",name:"Ashcombe Valley Archers",web:SITE,notes:"NFAS field club near Rixdale, Devon. 36 3D targets at unmarked distances. Visiting full NFAS members: £5 in the car park honesty box. Sign the visitors book and use the tag board.",courses:[{id:"ava-home",name:"AVA home course",lines:AVA_COURSE}]}]});
+const AVA_NOTES="NFAS field club near Rixdale, Devon. 36 3D targets at unmarked distances. Visiting full NFAS members: £5 in the car park honesty box. Sign the visitors book and use the tag board.";
+const avaClub=()=>({id:"ava",name:"Ashcombe Valley Archers",web:SITE,notes:AVA_NOTES,courses:[{id:"ava-home",name:"AVA home course",lines:AVA_COURSE}]});
+const seed=()=>({def:null,list:[]});   /* a fresh install holds no data at all */
 let clubs=seed();
 const saveClubs=()=>put("clubs","all",clubs);
 const club=id=>clubs.list.find(c=>c.id===id);
@@ -202,6 +204,46 @@ const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth
 const tname=t=>t.name?"Peg "+t.peg+" · "+(t.role?t.role+": ":"")+t.name:"";
 const pegBadge=p=>`<span class="peg" style="background:${PEG[p][0]};color:${PEG[p][1]}">${p.toUpperCase()} PEG</span>`;
 
+
+/* ---------- try it with sample data first ---------- */
+const DEMO_NO="asc-demo-no";
+let demo={has:false,offer:false};
+async function refreshDemo(){
+ const all=await allRounds(),has=all.some(r=>r.sample)||clubs.list.some(c=>c.sample);
+ let no=false;try{no=!!localStorage.getItem(DEMO_NO)}catch(e){}
+ demo={has,offer:!has&&!no&&!all.length&&!clubs.list.length}}
+function demoCard(){
+ if(demo.has)return`<div class="card" style="border:3px solid #e0b100;background:#fff8e1;margin-top:10px"><b>You are looking at sample data</b><p style="margin:6px 0 10px;font-size:15px">The Ashcombe Valley Archers club entry is just an example, and the round by <b>Sample Archer</b> is made up. Have a look round: open the round in Results, see the scores, try the PDF. When you have seen enough, erase it and start with your own. Anything you add yourself is kept.</p><button id="demoErase">ERASE THE SAMPLE DATA</button></div>`;
+ if(demo.offer)return`<div class="card" style="border:3px solid #e0b100;background:#fff8e1;margin-top:10px"><b>New here? Try it with sample data first</b><p style="margin:6px 0 10px;font-size:15px">Load an example club (Ashcombe Valley Archers, from its public website) and one made-up finished round of 36 targets, so you can see how scoring, results, the PDF scorecard and rankings look before you put any of your own scores in. It is the quickest way to find out if this app suits you before you add it to your Home Screen. One tap erases it all again. Nothing is sent anywhere.</p><button class="primary" id="demoTry">TRY WITH SAMPLE DATA</button><button id="demoNo" style="margin-top:8px">NO THANKS, START BLANK</button></div>`;
+ return""}
+function demoBind(){
+ tap("#demoNo",()=>{try{localStorage.setItem(DEMO_NO,"1")}catch(e){}demo.offer=false;render()});
+ tap("#demoTry",loadDemo);
+ twice("#demoErase","TAP AGAIN TO ERASE THE SAMPLE DATA",eraseDemo)}
+async function loadDemo(){
+ if(!clubs.list.some(c=>c.id==="ava"))clubs.list.push(Object.assign(avaClub(),{sample:true}));
+ clubs.def="ava";await saveClubs();
+ const d=new Date(Date.now()-3*864e5),date=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+ const course=avaClub().courses[0],meta=parseCourse(course.lines);
+ const r={name:"Sample Archer",style:"Longbow",age:"adult",sx:0,type:"biggame",inner:true,n:36,place:"Field",event:"practice",pairs:true,hostText:"",clubId:"ava",hostId:"ava",courseId:"ava-home",date,
+  id:d.getTime(),sample:true,host:"Ashcombe Valley Archers",club:"Ashcombe Valley Archers",courseName:course.name,cur:0,phase:"score",finished:true,
+  targets:meta.map(m=>({...m,arrows:[],done:false,photo:false}))};
+ let seedv=7;const rnd=()=>(seedv=(seedv*1103515245+12345)&0x7fffffff)/0x7fffffff;
+ r.targets.forEach((t,i)=>{
+  const arrows=[];
+  while(!complete(r,i,arrows)){
+   const x=rnd(),first=arrows.length===0;
+   arrows.push(first&&x<0.12?"I":x<0.5?"K":x<0.75?"W":"M")}
+  t.arrows=arrows;t.done=true});
+ await save(r);round=null;await refreshDemo();mode="home";render()}
+async function eraseDemo(){
+ for(const r of await allRounds())if(r.sample)await del("rounds",r.id);
+ clubs.list=clubs.list.filter(c=>!c.sample);
+ if(!club(clubs.def))clubs.def=(clubs.list[0]||{}).id||null;
+ await saveClubs();
+ try{const p=JSON.parse(localStorage.getItem("asc-profile")||"{}");if(p.clubId&&!club(p.clubId)){delete p.clubId;localStorage.setItem("asc-profile",JSON.stringify(p))}}catch(e){}
+ form=null;round=null;view={};await refreshDemo();mode="home";render()}
+
 /* ---------- setup ---------- */
 let form=null,planning=false,plan=null;
 const savePlan=async p=>{plan=p;await put("clubs","plan",p||{})};
@@ -213,12 +255,12 @@ async function startRound(f){const host=club(f.hostId),course=courseOf(f),list=c
  form=null;planning=false;mode="shoot";try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}await save(round);render()}
 function defaults(){let f={name:"",style:"Longbow",age:"adult",sx:0,type:"biggame",inner:true,n:36,place:"Field",event:"practice",pairs:true,hostText:""};
  try{Object.assign(f,JSON.parse(localStorage.getItem("asc-profile")||"{}"))}catch(e){}
- if(f.clubId!=="none"&&!club(f.clubId))f.clubId=clubs.def;
- if(f.clubId==null)f.clubId=clubs.def;f.hostId=club(clubs.def)?clubs.def:"other";f.courseId=(club(f.hostId)?.courses[0]||{}).id||"none";f.date=today();return f}
+ if(f.clubId!=="none"&&!club(f.clubId))f.clubId=clubs.def||"none";
+ if(f.clubId==null)f.clubId=clubs.def||"none";f.hostId=club(clubs.def)?clubs.def:"other";f.courseId=(club(f.hostId)?.courses[0]||{}).id||"none";f.date=today();return f}
 function setup(){form=form||defaults();const f=form;
  const ch=(k,v,l)=>`<button data-k="${k}" data-v="${esc(v)}" class="${String(f[k])===String(v)?"on":""}">${esc(l)}</button>`;
  const host=club(f.hostId),course=host&&host.courses.find(c=>c.id===f.courseId),list=course?parseCourse(course.lines):null,hasPairs=list&&list.some(t=>t.role);
- paint(`<div class="card" style="text-align:center;margin-bottom:8px"><b style="font-size:21px">Archery Scorecard</b><br>Version ${VERSION.slice(1)}<br><small>${VDATE}</small></div><button class="primary" id="start">${planning?"💾 SAVE FOR THE COURSE":"START ROUND ▶"}</button>
+ paint(`<div class="card" style="text-align:center;margin-bottom:8px"><b style="font-size:21px">Archery Scorecard</b><br>Version ${VERSION.slice(1)}<br><small>${VDATE}</small></div>${demoCard()}<button class="primary" id="start">${planning?"💾 SAVE FOR THE COURSE":"START ROUND ▶"}</button>
  <p style="text-align:center;margin:6px 0">${planning?"Set up your next round, then save it.":"Check the choices below, then start."}</p>
  <h2>Shooting at</h2><div class="stack">${clubs.list.map(c=>ch("hostId",c.id,c.name)).join("")}${ch("hostId","other","Somewhere else")}</div>
  ${f.hostId==="other"?`<h2>Place or shoot name</h2><input type="text" id="hostText" value="${esc(f.hostText)}">`:""}
@@ -242,7 +284,7 @@ function setup(){form=form||defaults();const f=form;
  app.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{const k=b.dataset.k,v=b.dataset.v;f[k]=(k==="inner"||k==="pairs")?v==="true":(k==="n"||k==="sx")?+v:v;
   if(k==="hostId")f.courseId=(club(v)?.courses[0]||{}).id||"none";redraw()});
  app.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{f.n=Math.min(60,Math.max(1,f.n+ +b.dataset.n));redraw()});
- tap(".mapbtn",()=>openMap(f.hostId,f.courseId));
+ demoBind();tap(".mapbtn",()=>openMap(f.hostId,f.courseId));
  app.insertAdjacentHTML("beforeend",`<button class="primary" id="start2" style="margin-top:16px">${planning?"💾 SAVE FOR THE COURSE":"START ROUND ▶"}</button>`);
  tap("#start,#start2",async()=>{try{localStorage.setItem("asc-profile",JSON.stringify(f))}catch(e){}
   if(planning){await savePlan({...f});log("PLAN","saved");form=null;planning=false;mode="home";return render()}
@@ -475,7 +517,7 @@ let cv={};
 function clubsScreen(){const c=cv.id&&club(cv.id);
  if(cv.form==="club")return clubForm(c);if(cv.form==="course")return courseForm(c,c.courses.find(x=>x.id===cv.course));
  if(!c){const item=c=>`<button class="rnd" data-c="${c.id}"><div>${esc(c.name)}<small>${c.courses.length} course${c.courses.length===1?"":"s"}</small></div><b>▶</b></button>`;
-  paint(`<h2>🏠 Home club</h2>${club(clubs.def)?item(club(clubs.def)):""}<h2>🚗 Away clubs</h2><div class="stack">${awayClubs().map(item).join("")||'<div class="card">None yet.</div>'}<button class="primary" id="add">＋ ADD A CLUB OR COURSE</button></div>`);
+  paint(`<h2>🏠 Home club</h2>${club(clubs.def)?item(club(clubs.def)):'<div class="card">No home club yet. Add your club below, then open it and tap MAKE THIS MY HOME CLUB.</div>'}<h2>🚗 Away clubs</h2><div class="stack">${awayClubs().map(item).join("")||'<div class="card">None yet.</div>'}<button class="primary" id="add">＋ ADD A CLUB OR COURSE</button></div>`);
   app.insertAdjacentHTML("beforeend",phoneCheck());
   tap("[data-c]",b=>{cv={id:b.dataset.c};render()});tap("#add",()=>{mode="add";addState={club:"new"};render()});return}
  const web=/^https?:\/\//i.test(c.web||"");
@@ -487,7 +529,7 @@ function clubsScreen(){const c=cv.id&&club(cv.id);
  tap("#back",()=>{cv={};render()});tap("[data-x]",b=>{cv={id:c.id,form:"course",course:b.dataset.x};render()});
  tap("#addc",()=>{cv={id:c.id,form:"course"};render()});tap("#ed",()=>{cv={id:c.id,form:"club"};render()});
  tap("#def",async()=>{setHome(c.id);await saveClubs();render()});
- twice("#rm","TAP AGAIN TO DELETE",async()=>{clubs.list=clubs.list.filter(x=>x!==c);if(clubs.def===c.id)clubs.def="ava";form=null;cv={};await saveClubs();render()})}
+ twice("#rm","TAP AGAIN TO DELETE",async()=>{clubs.list=clubs.list.filter(x=>x!==c);if(clubs.def===c.id)clubs.def=(clubs.list[0]||{}).id||null;form=null;cv={};await saveClubs();render()})}
 function clubForm(c){paint(`<button id="back">◀ CANCEL</button><h2>Club name</h2><input type="text" id="cn" value="${esc(c?.name)}">
  <h2>Website</h2><input type="url" id="cw" placeholder="https://" value="${esc(c?.web)}"><h2>Notes</h2><textarea id="co">${esc(c?.notes)}</textarea><button class="primary" id="ok" style="margin-top:12px">SAVE CLUB</button>`);
  tap("#back",()=>{cv=c?{id:c.id}:{};render()});
@@ -609,7 +651,7 @@ async function markScreen(){const m=mp,b=await get("photos",m.key),marks=await g
 /* ---------- home dashboard ---------- */
 const httpOk=u=>/^https?:\/\//i.test(u||"");
 const awayClubs=()=>clubs.list.filter(c=>c.id!==clubs.def);
-async function home(){const all=await allRounds(),last=all.filter(r=>r.finished).slice(0,3),p=plan&&plan.hostId?plan:null;
+async function home(){await refreshDemo();const all=await allRounds(),last=all.filter(r=>r.finished).slice(0,3),p=plan&&plan.hostId?plan:null;
  const host=p&&club(p.hostId),course=p&&courseOf(p),hc=club(clubs.def);
  let ready="";if(p){const k=mapKey(p.hostId,p.courseId),b=await get("photos",k),m=b?await getMarks(k):{};
   const row=(ok,t)=>`<div>${ok?"✅":"⬜"} ${t}</div>`;ready=`<div style="margin-top:8px">${row(!!course,"Saved course chosen")}${row(!!b,"Course map saved")}${row(Object.keys(m).length>0,"Pegs marked on map")}${row(!photoWhy,"Photo storage working")}</div>`}
@@ -617,6 +659,7 @@ async function home(){const all=await allRounds(),last=all.filter(r=>r.finished)
  const pic=await get("photos","avatar");if(mode!=="home")return;
  paint(`<div class="card" style="text-align:center"><b style="font-size:21px">Archery Scorecard</b><br>Version ${VERSION.slice(1)} · <small>${VDATE}</small></div>
 ${installCard()}
+ ${demoCard()}
  <button id="prof" data-private style="justify-content:flex-start;margin-top:10px">${pic?`<img class="avatar" src="${url(pic)}" alt="">`:`<span class="avatar">🏹</span>`}<span style="text-align:left">${me.name?esc(me.name)+`<br><small style="font-weight:500">${esc(me.style)}${me.style2?" &amp; "+esc(me.style2):""} · ${AGES[ageGroup(+me.age)].n}${me.age?" · age "+esc(me.age):""}</small>`:"SET UP MY PROFILE"}</span></button>
  <div class="grid2" style="margin-top:8px"><button id="sty">🎨 CHANGE STYLE</button><button id="bk">💾 BACK UP</button></div>
  ${round?`<button class="primary" id="cont" style="margin-top:10px">▶ CONTINUE ROUND (target ${round.cur+1})</button>`:""}
@@ -629,7 +672,7 @@ ${installCard()}
  <h2>Away clubs</h2><div class="stack">${awayClubs().map(c=>`<button class="rnd" data-c="${c.id}"><div>🚗 ${esc(c.name)}<small>${c.courses.length} course${c.courses.length===1?"":"s"}</small></div><b>▶</b></button>`).join("")||'<div class="card">None yet.</div>'}
  <button class="primary" id="newc">＋ ADD A NEW COURSE</button></div>`);
  const configure=()=>{planning=true;form=p?{...defaults(),...p}:defaults();mode="shoot";view.plan=true;render()};
- tap("#prof",()=>{draft=null;mode="profile";render()});tap("#sty",()=>{mode="style";render()});tap("#bk",()=>{pendingRestore=null;restoreDone="";mode="backup";render()});
+ demoBind();tap("#prof",()=>{draft=null;mode="profile";render()});tap("#sty",()=>{mode="style";render()});tap("#bk",()=>{pendingRestore=null;restoreDone="";mode="backup";render()});
  wireInstall();tap("#cont",()=>{mode="shoot";render()});tap("#cfg",configure);
  tap("#go",async()=>{const f={...defaults(),...p,date:today()};if(!club(f.hostId))f.hostId="other";if(!courseOf(f))f.courseId="none";await savePlan(null);await startRound(f)});
  tap("#pmap",()=>openMap(p.hostId,p.courseId));twice("#clr","TAP AGAIN TO CLEAR",async()=>{await savePlan(null);render()});
@@ -755,9 +798,9 @@ let pendingRestore=null,restoreDone="";
 async function keysOf(s){const k=new Set(mem[s].keys());if(idb)try{(await tx(s,"readonly",o=>o.getAllKeys())).forEach(x=>k.add(x))}catch(e){}return[...k]}
 async function makeBackup(photos){const parts=[],add=o=>parts.push(JSON.stringify(o)+"\n");let n=0;
  add({app:"archery-scorecard",format:1,version:VERSION,made:new Date().toISOString(),photos});
- for(const s of photos?["rounds","clubs","photos"]:["rounds","clubs"])for(const k of await keysOf(s)){const v=await get(s,k);if(v==null||k==="test")continue;
+ for(const s of photos?["rounds","clubs","photos"]:["rounds","clubs"])for(const k of await keysOf(s)){let v=await get(s,k);if(v==null||k==="test")continue;if(s==="rounds"&&v.sample)continue;if(s==="clubs"&&k==="all"&&v.list)v={def:(v.list.find(c=>c.id===v.def&&!c.sample)||{}).id||null,list:v.list.filter(c=>!c.sample)};
   if(s==="photos")add({s,k,type:v.type||"image/jpeg",d:(await dataURL(v)).split(",")[1]||""});else add({s,k,v});n++}
- if(!(await keysOf("clubs")).includes("all")){add({s:"clubs",k:"all",v:clubs});n++}
+ if(!(await keysOf("clubs")).includes("all")){add({s:"clubs",k:"all",v:{def:(clubs.list.find(c=>c.id===clubs.def&&!c.sample)||{}).id||null,list:clubs.list.filter(c=>!c.sample)}});n++}
  for(const k of LOCAL){let v=null;try{v=localStorage.getItem(k)}catch(e){}if(v!=null){add({s:"local",k,v});n++}}
  add({end:true,n});return new Blob(parts,{type:"text/plain"})}
 async function*fileLines(f){if(!f.stream){yield*(await f.text()).split("\n");return}
@@ -841,7 +884,7 @@ $("#mShoot").onclick=()=>{mode="shoot";if(planning){planning=false;form=null}ren
 $("#mRes").onclick=()=>{mode="res";view=round?{id:round.id,tab:"targets"}:{};render()};
 $("#mHelp").onclick=()=>{mode="help";render()};
 log("APP","start "+VERSION);
-(async()=>{await startStorage();logStorage();warn(storageWarning());const c=await get("clubs","all");if(c&&c.list)clubs=c;const mm=await get("clubs","me");if(mm)me={...me,...mm};const pl=await get("clubs","plan");plan=pl&&pl.hostId?pl:null;const l=await allRounds();round=l.find(r=>!r.finished)||null;mode=round?"shoot":"home";render()})();
+(async()=>{await startStorage();logStorage();warn(storageWarning());const c=await get("clubs","all");if(c&&c.list)clubs=c;{const a=clubs.list[0],l0=await allRounds();if(clubs.list.length===1&&a&&a.id==="ava"&&!a.sample&&a.notes===AVA_NOTES&&a.courses.length===1&&a.courses[0].lines===AVA_COURSE&&!l0.length){clubs={def:null,list:[]};await saveClubs()}}const mm=await get("clubs","me");if(mm)me={...me,...mm};const pl=await get("clubs","plan");plan=pl&&pl.hostId?pl:null;const l=await allRounds();round=l.find(r=>!r.finished)||null;mode=round?"shoot":"home";render()})();
 /* ---------- saving files out: the iPhone share sheet, or a normal download ---------- */
 const mimeOf=n=>n.endsWith(".pdf")?"application/pdf":n.endsWith(".csv")?"text/csv":n.endsWith(".jpg")?"image/jpeg":"text/plain";
 dl={save:async({filename,data})=>{const type=mimeOf(filename),blob=data instanceof Blob?data:new Blob([data],{type}),file=new File([blob],filename,{type});
