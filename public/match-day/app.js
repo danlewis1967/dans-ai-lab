@@ -1213,7 +1213,7 @@ function clubHTML(){
       return '<button class="line rf" data-id="'+r.id+'"><span>'+esc(r.name)+' <small>'+esc(r.phone)+'</small></span><b>Edit</b></button>';}).join('')+
     '<button id="rfAdd" class="blue wide">+ Add referee</button></section>'+
     '<section class="card"><h2>Match day reminder</h2><label for="remind">Nudge me if I have made no changes for</label><select id="remind">'+[0,5,8,10,12].map(function(n){return '<option value="'+n+'"'+(C.remind===n?' selected':'')+'>'+(n?n+' minutes':'Never')+'</option>';}).join('')+'</select></section>'+
-    '<section class="card"><h2>About · Beta 1.3</h2><p><b>Put it on your phone</b><br>iPhone: open this page in Safari, tap Share, then Add to Home Screen.<br>Android: open in Chrome, tap the ⋮ menu, then Install app.</p>'+
+    '<section class="card"><h2>About · Beta 1.4</h2><p><b>Put it on your phone</b><br>iPhone: open this page in Safari, tap Share, then Add to Home Screen.<br>Android: open in Chrome, tap the ⋮ menu, then Install app.</p>'+
     '<p class="note">Players and match records stay on this device. If you sign in, your club, fixtures and referees are also stored online so your devices match. Use More → Backup now and then.</p></section>';
 }
 function wireClub(){
