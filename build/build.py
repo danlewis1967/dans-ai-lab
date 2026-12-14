@@ -35,6 +35,9 @@ CREATIONS = [
     dict(title="Match Day", kind="App · Invite only · Beta", tag="", href="/match-day",
          blurb="For grassroots football coaches. Pick your team, run the match clock, record goals and substitutions, and see every player's minutes at full time. Starts empty, works with no signal, sign in to keep fixtures the same on all your devices, and players' details stay on your own device.",
          more="Open Beta 1.4 →", thumb="/apps/match-day.jpg", section="apps", new=True),
+    dict(title="Campus Hop", kind="App · Invite only · Beta", tag="", href="https://campus.dansailab.org/",
+         blurb="Class timetable and commute planner for students and parents. It works out when to leave by train, Underground and bus, saves any view as a PDF, and keeps your timetable locked with your own passphrase. Try it with made-up sample data first.",
+         more="Open the app →", thumb="/apps/campus-hop.jpg", section="apps", new=True),
     dict(title="Archery Score Card", kind="App · Public", tag="", href="https://dansailab.org/archery/",
          blurb="Score a field archery round target by target on your phone, with totals worked out for you.", more="Open the app →", thumb="/apps/archery-score-card.jpg", section="apps", new=True),
 ]
