@@ -1,0 +1,16 @@
+/* Designed by Claude: the new look for Archery Scorecard. Only applies when the Style is "Designed by Claude". */
+[data-theme=claude]{--bg:#F6F2EC;--card:#fff;--ink:#1F1B18;--mute:#5E5750;--line:#DDD5CB;--accent:#C2201A;--on:#fff;--inner:#6d28d9;--kill:#166534;--wound:#b45309;--miss:#3f4a56;--warn:#FFF1C2;--r:16px}
+[data-theme=claude] button,[data-theme=claude] .btn{border-color:#8C8379}
+[data-theme=claude] .on:not(.primary){background:var(--ink);border-color:var(--ink);color:#F6F2EC}
+[data-theme=claude] .primary{background:var(--accent);border-color:var(--accent);color:#fff}
+[data-theme=claude] .score button{border:0;color:#fff}
+[data-theme=claude] .window{border-color:var(--ink)}
+[data-theme=claude] h2{color:var(--mute)}
+[data-theme=claude] .card,[data-theme=claude] .tile{border-color:var(--line)}
+[data-theme=claude] :focus-visible{outline-color:#1F5FBF}
+/* the tab bar moves to the bottom, where a thumb reaches it */
+[data-theme=claude] .wrap nav{order:99;position:sticky;bottom:0;z-index:20;margin:0 -12px;padding:6px 12px calc(10px + var(--sab));background:var(--card);border-top:2px solid var(--line);box-shadow:0 -8px 24px rgba(31,27,24,.1)}
+[data-theme=claude] .wrap nav button{border-color:transparent;background:transparent;color:var(--mute)}
+[data-theme=claude] .wrap nav button.on{background:var(--accent);color:#fff}
+[data-theme=claude] .wrap footer{order:98;text-align:center;color:var(--mute);font-size:13px;padding-bottom:16px}
+[data-theme=claude] .wrap footer::after{content:"Designed by Claude"}
