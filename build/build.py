@@ -219,8 +219,8 @@ write("gallery.html", page("/gallery", "Gallery", f'''
 <p class="lead">Tap a picture to see it full size.</p></section>
 <section class="section"><div class="grid" data-gallery style="align-items:start">{shots}</div></section>
 ''', desc="AI pictures made by Dan.",
-    extra_head='<link rel="stylesheet" href="/gallery-viewer.css?v=1">',
-    scripts='<script src="/gallery-viewer.js?v=1" defer></script>'))
+    extra_head='<link rel="stylesheet" href="/gallery-viewer.css?v=2">',
+    scripts='<script src="/gallery-viewer.js?v=2" defer></script>'))
 
 # ---------- Videos ----------
 write("videos.html", page("/videos", "Videos", '''

@@ -1,7 +1,7 @@
 /* Gallery: full-screen picture viewer (lightbox) */
-.lb{width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;background:rgba(18,13,36,.96);color:#fff;
-  padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));overflow:hidden}
-.lb[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:12px}
+.lb{width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:rgba(18,13,36,.96);color:#fff;overflow:hidden}
+.lb-in{position:relative;width:100%;height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:12px;
+  padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
 .lb::backdrop{background:transparent}
 .lb-top,.lb-bar{display:flex;align-items:center;justify-content:space-between;gap:14px}
 .lb-bar{justify-content:center}
@@ -12,4 +12,23 @@
 .lb .btn{min-height:46px;box-shadow:none}
 .lb .btn:hover,.lb .btn:active{transform:none;box-shadow:none}
 @media (hover:hover){.lb .btn:hover{background:var(--sun)}}
-.lb-lock{overflow:hidden}
+.lb-lock,.lb-lock body{overflow:hidden;overscroll-behavior:none}
+
+/* phone turned sideways: the picture gets the whole screen, buttons float on top and fade away */
+@media (orientation:landscape) and (max-height:560px){
+  .lb{background:#000}
+  .lb-in{display:block;padding:0}
+  .lb-pic{position:absolute;inset:0}
+  .lb-pic img{width:100%;height:100%;object-fit:contain;border-radius:0}
+  .lb-top{position:absolute;z-index:1;top:0;left:0;right:0;align-items:flex-start;pointer-events:none;
+    padding:10px max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left))}
+  .lb-title{text-shadow:0 1px 6px #000,0 0 2px #000}
+  .lb-bar{position:static}
+  .lb-count,.lb-word{display:none}
+  .lb-bar .btn{position:absolute;z-index:1;top:50%;margin-top:-24px;width:48px;height:48px;padding:0;justify-content:center;border-radius:50%;font-size:20px}
+  .lb-bar [data-prev]{left:max(12px,env(safe-area-inset-left))}
+  .lb-bar [data-next]{right:max(12px,env(safe-area-inset-right))}
+  .lb-top .btn{pointer-events:auto}
+  .lb-title,.lb .btn{transition:opacity .25s}
+  .lb-quiet .lb-title,.lb-quiet .btn:not(:focus-visible){opacity:0;pointer-events:none}
+}
