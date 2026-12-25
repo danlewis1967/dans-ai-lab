@@ -218,8 +218,10 @@ shots = "".join(f'''<article class="card"><a href="/gallery/{f}.webp"><img src="
 write("gallery.html", page("/gallery", "Gallery", f'''
 <section class="page-hero"><p class="kicker">Gallery</p><h1>Pictures made with AI.</h1>
 <p class="lead">Tap a picture to see it full size.</p></section>
-<section class="section"><div class="grid" style="align-items:start">{shots}</div></section>
-''', desc="AI pictures made by Dan."))
+<section class="section"><div class="grid" data-gallery style="align-items:start">{shots}</div></section>
+''', desc="AI pictures made by Dan.",
+    extra_head='<link rel="stylesheet" href="/gallery-viewer.css?v=1">',
+    scripts='<script src="/gallery-viewer.js?v=1" defer></script>'))
 
 # ---------- Videos ----------
 write("videos.html", page("/videos", "Videos", '''

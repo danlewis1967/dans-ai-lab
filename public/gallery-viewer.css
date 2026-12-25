@@ -1,0 +1,15 @@
+/* Gallery: full-screen picture viewer (lightbox) */
+.lb{width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;background:rgba(18,13,36,.96);color:#fff;
+  padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));overflow:hidden}
+.lb[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:12px}
+.lb::backdrop{background:transparent}
+.lb-top,.lb-bar{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.lb-bar{justify-content:center}
+.lb-title{font-family:var(--display);font-weight:800;font-size:clamp(18px,2.4vw,26px);line-height:1.15}
+.lb-pic{min-height:0;min-width:0;display:flex;align-items:center;justify-content:center}
+.lb-pic img{max-width:100%;max-height:100%;width:auto;height:auto;border-radius:12px}
+.lb-count{min-width:64px;text-align:center;font-weight:600}
+.lb .btn{min-height:46px;box-shadow:none}
+.lb .btn:hover,.lb .btn:active{transform:none;box-shadow:none}
+@media (hover:hover){.lb .btn:hover{background:var(--sun)}}
+.lb-lock{overflow:hidden}
