@@ -208,6 +208,10 @@ PICTURES = [  # (file name in public/gallery, title, width, height)
     ("pup-in-disguise", "Pup in disguise", 896, 1195),
     ("bluebell-pup", "Bluebell pup", 1195, 896),
     ("million-billion-trillion", "A million, a billion, a trillion", 1408, 768),
+    ("teddy-beach-day", "Teddy’s beach day", 2576, 1449),
+    ("teddy-great-escape", "The great banister escape", 2576, 1449),
+    ("teddy-kung-fu", "Kung fu teddy", 2576, 1449),
+    ("teddy-joust", "Sir Ted and the joust", 2576, 1449),
 ]
 shots = "".join(f'''<article class="card"><a href="/gallery/{f}.webp"><img src="/gallery/{f}-small.jpg" alt="{t}" width="{w}" height="{h}" loading="lazy" style="display:block;width:100%;height:auto;border-radius:12px"></a>
 <h3>{t}</h3></article>''' for f, t, w, h in PICTURES)
