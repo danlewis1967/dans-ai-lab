@@ -207,7 +207,6 @@ PICTURES = [  # (file name in public/gallery, title, width, height)
     ("bluebell-dog", "Among the bluebells", 1195, 896),
     ("pup-in-disguise", "Pup in disguise", 896, 1195),
     ("bluebell-pup", "Bluebell pup", 1195, 896),
-    ("million-billion-trillion", "A million, a billion, a trillion", 1408, 768),
     ("teddy-beach-day", "Teddy’s beach day", 2576, 1449),
     ("teddy-great-escape", "The great banister escape", 2576, 1449),
     ("teddy-kung-fu", "Kung fu teddy", 2576, 1449),
