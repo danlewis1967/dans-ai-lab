@@ -2,6 +2,9 @@
 .lb{width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:rgba(18,13,36,.96);color:#fff;overflow:hidden}
 .lb-in{position:relative;width:100%;height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:12px;
   padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+/* quick taps on Prev/Next must not set off double-tap zoom; pinch zoom still works */
+.lb,.lb *{touch-action:manipulation}
+.lb .btn{-webkit-user-select:none;user-select:none}
 .lb::backdrop{background:transparent}
 .lb-top,.lb-bar{display:flex;align-items:center;justify-content:space-between;gap:14px}
 .lb-bar{justify-content:center}
